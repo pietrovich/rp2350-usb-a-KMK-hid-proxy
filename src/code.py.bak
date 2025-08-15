@@ -1,0 +1,33 @@
+import time
+import board
+import digitalio
+import neopixel
+
+pixels = neopixel.NeoPixel(board.NEOPIXEL, 1, pixel_order=neopixel.RGBW)
+
+
+# led = digitalio.DigitalInOut(board.GP16)
+# led.direction = digitalio.Direction.OUTPUT
+
+#led.value = True
+
+print("Hello World! 5")
+
+i = 0
+while i < 5:
+    pixels.fill((1, 0, 0, 100))
+    pixels.show()
+    time.sleep(1)
+    print(".")
+    pixels.fill((0, 0, 0))
+    pixels.show()
+    time.sleep(1)
+    i = i + 1
+
+# led.value = False
+
+print("BB!222")
+# led_external = machine.Pin(16, machine.Pin.OUT) #Set GP15 to output mode
+# while True: 
+#    led_external.toggle() #Change the state of the LED light every 5 seconds
+#    utime.sleep(5)
