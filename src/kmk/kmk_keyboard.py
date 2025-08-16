@@ -125,6 +125,7 @@ class KMKKeyboard:
         int_coord = kevent.key_number
         is_pressed = kevent.pressed
         key = None
+        debug('_on_matrix_changed', int_coord, is_pressed)
 
         if not is_pressed:
             key = self._coordkeys_pressed.pop(int_coord, None)
@@ -159,6 +160,7 @@ class KMKKeyboard:
         while buffer:
             ksf = buffer.pop(0)
             key = ksf.key
+            debug('ksf .........', ksf.key, ksf.int_coord, ksf.is_pressed)
 
             # Handle any unaccounted-for layer shifts by looking up the key resolution again.
             if ksf.int_coord is not None:
@@ -195,11 +197,13 @@ class KMKKeyboard:
             try:
                 key = module.process_key(self, key, is_pressed, int_coord)
                 if key is None:
+                    debug('module check ended with no keys')
                     break
             except Exception as err:
                 debug_error(module, 'process_key', err)
 
         if int_coord is not None:
+            debug('int coord = ', int_coord, key, is_pressed)
             if is_pressed:
                 self._coordkeys_pressed[int_coord] = key
 

@@ -19,6 +19,8 @@ for device in usb.core.find(find_all=True):
     # if a boot keyboard interface index and endpoint address were found
     if kbd_interface_index is not None and kbd_interface_index is not None:
         ukbd = device
+        print(device.speed)
+        print(device.speed == usb.util.SPEED_LOW)
         # detach device from kernel if needed
         if ukbd.is_kernel_driver_active(0):
             ukbd.detach_kernel_driver(0)
@@ -91,6 +93,7 @@ def print_keyboard_report(report_data):
         0x2F: "LBRACKET",
         0x30: "RBRACKET",
         0x31: "BACKSLASH",
+        0x32: "NON-US #",
         0x33: "SEMICOLON",
         0x34: "QUOTE",
         0x35: "GRAVE",
@@ -98,15 +101,38 @@ def print_keyboard_report(report_data):
         0x37: "PERIOD",
         0x38: "SLASH",
         0x39: "CAPS_LOCK",
+        0x3A: "F1",
+        0x3B: "F2",
+        0x3C: "F3",
+        0x3D: "F4",
+        0x3E: "F5",
+        0x3F: "F6",
+        0x40: "F7",
+        0x41: "F8",
+        0x42: "F9",
+        0x43: "F10",
+        0x44: "F11",
+        0x45: "F12",
+        0x46: "PrintScreen",
+        0x47: "ScrollLock",
+        0x48: "PAUSE_BREAK",
+        0x49: "Insert",
+        0x4A: "Home",
+        0x4B: "Page Up",
+        0x4C: "Delete (forward)",
+        0x4D: "End",
+        0x4E: "Page Down",
         0x4F: "RIGHT_ARROW",
         0x50: "LEFT_ARROW",
         0x51: "DOWN_ARROW",
         0x52: "UP_ARROW",
+        0x53: "Num Lock",
+        0x54: "Keypad /",
+        0x55: "Keypad *",
+        0x56: "Keypad -",
+        0x57: "Keypad +",
+        0x58: "Keypad Enter",
     }
-
-    # Add F1-F12 keys to the dictionary
-    for i in range(12):
-        key_dict[0x3A + i] = f"F{i + 1}"
 
     # First byte contains modifier keys
     modifiers = report_data[0]
@@ -147,3 +173,12 @@ def print_keyboard_report(report_data):
         print()
     elif modifiers == 0:
         print("No keys pressed")
+
+    return keys_pressed
+
+# static bool send_led_report(uint8_t * leds) {
+#   if (kbd_addr != 0) {
+#      return tuh_hid_set_report(kbd_addr, kbd_instance, 0, HID_REPORT_TYPE_OUTPUT, leds, sizeof(*leds));
+#   }
+#   return false;
+# }

@@ -53,6 +53,7 @@ for device in usb.core.find(find_all=True):
 
         # set the configuration so it can be used
         ukbd.set_configuration()
+        #ukbd.write(kbd_endpoint_address)
 
 #if keyboard is None:
 #    raise RuntimeError("No boot keyboard endpoint found")
@@ -76,7 +77,7 @@ pKbd.row_pins = (board.GP9, board.GP10)
 pKbd.diode_orientation = DiodeOrientation.COL2ROW
 
 pKbd.keymap = [
-    [KC.A, KC.B, KC.C, KC.D, KC.E, KC.F, KC.G],
+    [KC.A, KC.A, KC.NUMLOCK, KC.NUMLOCK],
 ]
 
 if __name__ == '__main__':

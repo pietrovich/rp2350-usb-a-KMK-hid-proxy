@@ -1,20 +1,24 @@
 import array
 import time
 import usb
-from keypad import Event
+from keypad import Event as KeypadEvent
 
 from kmk.scanners import Scanner
 from usb.core import Device
 from .usb_kbd import print_keyboard_report
+from kmk.utils import Debug
 
-class KeypadEvent(Event):
-    """KeyEvent-compatible object that KMK expects"""
-    def __init__(self, key_number, pressed=True):
-        super().__init__(key_number, pressed)
-        self.timestamp = time.monotonic_ns()
+# class KeypadEvent(Event):
+#     """KeyEvent-compatible object that KMK expects"""
+#     def __init__(self, key_number, pressed=True):
+#         super().__init__(key_number, pressed)
+#         # self.timestamp = time.monotonic_ns()
+
+debug = Debug('usb.scanner')
 
 class UKbdScanner(Scanner):
     def __init__(self, usb_keyboard:Device, kbd_endpoint_address:int):
+        self.flag = False
         self.ukbd = usb_keyboard
         self.kbd_endpoint_address = kbd_endpoint_address
 
@@ -46,13 +50,19 @@ class UKbdScanner(Scanner):
             # Nothing to do if there is no data for this keyboard
             return None
 
-        print_keyboard_report(self.buf)
+        key_pressed = print_keyboard_report(self.buf)
         # pixels.fill((1, 0, 0, 100))
         # pixels.show()
         # time.sleep(10)
         # pixels.fill((0, 0, 0))
         # pixels.show()
 
+        if key_pressed:
+            self.flag = not self.flag
+            debug('sending key pressed', 1, self.flag)
+            e = KeypadEvent(1, self.flag)
+            debug('xxxx', e.key_number, e.pressed)
+            return e
 
         return None  # No changes
 
