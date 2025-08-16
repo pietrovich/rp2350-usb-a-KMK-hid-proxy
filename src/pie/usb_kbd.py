@@ -134,11 +134,13 @@ def print_keyboard_report(report_data):
         0x58: "Keypad Enter",
     }
 
+    keys_pressed_index = 0
     # First byte contains modifier keys
     modifiers = report_data[0]
 
     # Print modifier keys if pressed
     if modifiers > 0:
+        keys_pressed_index += modifiers
         print("Modifiers:", end=" ")
 
         # Check each bit for modifiers and print if pressed
@@ -150,6 +152,7 @@ def print_keyboard_report(report_data):
 
     # Bytes 2-7 contain up to 6 key codes (byte 1 is reserved)
     keys_pressed = False
+
 
     for i in range(2, 8):
         key = report_data[i]
@@ -165,6 +168,7 @@ def print_keyboard_report(report_data):
         # Print key name based on dictionary lookup
         if key in key_dict:
             print(key_dict[key], end=" ")
+            keys_pressed_index += key
         else:
             # For keys not in the dictionary, print the HID code
             print(f"0x{key:02X}", end=" ")
@@ -174,7 +178,7 @@ def print_keyboard_report(report_data):
     elif modifiers == 0:
         print("No keys pressed")
 
-    return keys_pressed
+    return keys_pressed_index
 
 # static bool send_led_report(uint8_t * leds) {
 #   if (kbd_addr != 0) {

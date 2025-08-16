@@ -50,19 +50,21 @@ class UKbdScanner(Scanner):
             # Nothing to do if there is no data for this keyboard
             return None
 
-        key_pressed = print_keyboard_report(self.buf)
+        key_pressed_index = print_keyboard_report(self.buf)
         # pixels.fill((1, 0, 0, 100))
         # pixels.show()
         # time.sleep(10)
         # pixels.fill((0, 0, 0))
         # pixels.show()
 
-        if key_pressed:
+        if key_pressed_index:
             self.flag = not self.flag
-            debug('sending key pressed', 1, self.flag)
+            debug('sending key pressed ', key_pressed_index)
             e = KeypadEvent(1, self.flag)
             debug('xxxx', e.key_number, e.pressed)
             return e
+        else:
+            return KeypadEvent(1, False)
 
         return None  # No changes
 
