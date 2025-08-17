@@ -4,6 +4,8 @@ import usb_host
 import supervisor
 import adafruit_usb_host_descriptors
 
+from .ansi104 import qwerty
+
 _kbd_connected = False
 _usb_host_active = False
 #interface index, and endpoint addresses for USB Device instance
@@ -31,6 +33,12 @@ usb_host.Port(board.USB_HOST_DATA_PLUS, board.USB_HOST_DATA_MINUS)
 
 if supervisor.runtime.usb_connected:
     _usb_host_active = True
+
+def index_of(array, elem):
+    try:
+        return array.index(elem)
+    except ValueError:
+        return -1
 
 def print_keyboard_report(report_data):
     # Dictionary for modifier keys (first byte)
@@ -152,6 +160,7 @@ def print_keyboard_report(report_data):
 
     # Bytes 2-7 contain up to 6 key codes (byte 1 is reserved)
     keys_pressed = False
+    key_index = -1
 
 
     for i in range(2, 8):
@@ -164,6 +173,7 @@ def print_keyboard_report(report_data):
         if not keys_pressed:
             print("Keys:", end=" ")
             keys_pressed = True
+            key_index = index_of(qwerty, key)
 
         # Print key name based on dictionary lookup
         if key in key_dict:
@@ -178,7 +188,7 @@ def print_keyboard_report(report_data):
     elif modifiers == 0:
         print("No keys pressed")
 
-    return keys_pressed_index
+    return key_index
 
 # static bool send_led_report(uint8_t * leds) {
 #   if (kbd_addr != 0) {
