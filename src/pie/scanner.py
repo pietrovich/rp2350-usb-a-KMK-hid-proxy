@@ -25,7 +25,6 @@ class UKbdScanner(Scanner):
         self.ukbd = usb_keyboard
         self.kbd_endpoint_address = kbd_endpoint_address
         self.last_modifiers = 0
-        self.buf = array.array("b", [0] * 8)
         self._prev_message = array.array("b", [0] * 8)
         # 104-key ansi layout translated into virtual matrix of 6 rows x 21 column
         self._key_count = 6 * 21
@@ -41,36 +40,48 @@ class UKbdScanner(Scanner):
         if self.ukbd is None:
             return None
 
-        """
-        Called by KMK's main loop to get key state changes.
-        Returns a KeypadEvent object if there's a change, None otherwise.
-        """
-        current_state = [True] * self._key_count
-
+        count = 0
+        buf = array.array("b", [0] * 8)
         # try to read data from the keyboard
         try:
-            count = self.ukbd.read(self.kbd_endpoint_address, self.buf, 5)
-
-        # if there is no data it will raise USBTimeoutError
+            count = self.ukbd.read(self.kbd_endpoint_address, buf, 5)
+            debug(count)
         except usb.core.USBTimeoutError:
+            # if there is no data it will raise USBTimeoutError
             # Nothing to do if there is no data for this keyboard
-            return None
+            count = -1
+            #return None
 
-        pressed_now = self.get_keys_pressed(self.buf)
-        for ix in self.pressed_keys_known:
-            if not ix in pressed_now:
-                self.pressed_keys_known.remove(ix)
-                self.queue.append(KeypadEvent(ix, False))
+        if count > 0:
+            pressed_now = self.get_keys_pressed(buf)
+            # none is returned if rollover error occurred
+            # lets skip this frame and wait for next report
+            if pressed_now is None:
+                return None
 
-        for ix in pressed_now:
-            if not ix in self.pressed_keys_known:
-                self.pressed_keys_known.append(ix)
-                self.queue.append(KeypadEvent(ix, True))
 
+            debug('buffer:', buf)
+            debug('queue before:', self.queue)
+            debug('reported pressed:', pressed_now)
+            debug('known pressed before:', self.pressed_keys_known)
+            for pix in self.pressed_keys_known:
+                if not pix in pressed_now:
+                    self.pressed_keys_known.remove(pix)
+                    self.queue.append(KeypadEvent(pix, False))
+
+            for cix in pressed_now:
+                if not cix in self.pressed_keys_known:
+                    self.pressed_keys_known.append(cix)
+                    self.queue.append(KeypadEvent(cix, True))
+
+            debug('known pressed after:', self.pressed_keys_known)
+            debug('queue after:', self.queue)
 
         e = None
         if len(self.queue) > 0:
             e = self.queue.pop()
+            debug('sending', e)
+            debug('queue after sent key:', len(self.queue), self.queue)
 
         return e  # No changes
 
@@ -112,8 +123,11 @@ class UKbdScanner(Scanner):
             key = report[i]
 
             # Skip if no key or error rollover
-            if key in {0, 1}:
+            if key == 0:
                 continue
+
+            if key == 1:
+                return None
 
             key_index = self.index_of(qwerty, key)
             if key_index > -1:

@@ -23,6 +23,7 @@ class UsbAnsiKeyboard(KMKKeyboard):
     def __init__(self, pin_data_plus, pin_data_minus):
         super().__init__()
         self.init()
+        debug('started')
 
     def init(self):
         if self.is_ready():
