@@ -1,0 +1,66 @@
+import supervisor
+import board
+import time
+import usb
+import usb_host
+import array
+import adafruit_usb_host_descriptors
+import neopixel
+
+
+from kmk.kmk_keyboard import KMKKeyboard
+
+from .scanner import UKbdScanner
+from .keymap import ansi104keys_stub, ansi104coord
+
+from kmk.utils import Debug
+
+debug = Debug('usb.ansi.keyboard')
+
+
+
+class UsbAnsiKeyboard(KMKKeyboard):
+    def __init__(self, pin_data_plus, pin_data_minus):
+        super().__init__()
+        self.init()
+
+    def init(self):
+        if self.is_ready():
+            device, address, index = self.find_upstream_keyboard()
+
+            self.keymap = ansi104keys_stub
+            self.matrix = UKbdScanner(device, address)
+        else:
+            debug('USB Host inactive')
+
+    @staticmethod
+    def is_ready():
+        if supervisor.runtime.usb_connected:
+            device, endpoint, index = UsbAnsiKeyboard.find_upstream_keyboard()
+            return not device is None
+
+        return False
+
+    @staticmethod
+    def find_upstream_keyboard():
+        kbd_interface_index = None
+        kbd_endpoint_address = None
+        ukbd = None
+        # scan for connected USB devices
+        for device in usb.core.find(find_all=True):
+            # check for boot keyboard endpoints on this device
+            kbd_interface_index, kbd_endpoint_address = (
+                adafruit_usb_host_descriptors.find_boot_keyboard_endpoint(device)
+            )
+            # if a boot keyboard interface index and endpoint address were found
+            if kbd_interface_index is not None and kbd_interface_index is not None:
+                ukbd = device
+
+                # detach device from kernel if needed
+                if ukbd.is_kernel_driver_active(0):
+                    ukbd.detach_kernel_driver(0)
+
+                # set the configuration so it can be used
+                ukbd.set_configuration()
+
+        return ukbd, kbd_endpoint_address, kbd_interface_index

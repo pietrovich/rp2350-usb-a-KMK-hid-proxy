@@ -1,5 +1,11 @@
 # check https://usb.org/sites/default/files/hut1_22.pdf
 # 6 x 21
+
+
+
+
+
+# 0..20
 __r0 = [
     0x29,   # 'esc',            0   0
     0x00,   #                   0   1
@@ -24,6 +30,12 @@ __r0 = [
     0x00,   # 20
 ]
 
+
+
+
+
+
+# 21..40
 __r1 = [
     0x35,   #   `               1   0
     0x1E,   #   1                   1
@@ -48,6 +60,12 @@ __r1 = [
     0x56,   #   Keypad -            20
 ]
 
+
+
+
+
+
+# 41..60
 __r2 = [
     0x2B,   #   Tab             2   0
     0x14,   #   Q                   1
@@ -72,6 +90,12 @@ __r2 = [
     0x57,   #   Keypad +            20
 ]
 
+
+
+
+
+
+# 61..80
 __r3 = [
     0x39,   #   Caps Lock       3   0
     0x04,   #   A                   1
@@ -96,6 +120,12 @@ __r3 = [
     0x00,   #                       20
 ]
 
+
+
+
+
+
+# 81..100
 __r4 = [
     0xE1,   #   Left Shift      4   0
     0xE1,   #   Left Shift      4   1
@@ -120,6 +150,12 @@ __r4 = [
     0x58,   #   Keypad Enter        20
 ]
 
+
+
+
+
+
+#101..120
 __r5 = [
     0xE0,   #   Left Ctrl       5   0
     0xE3,   #   Left Gui (Win)      1
@@ -141,8 +177,7 @@ __r5 = [
     0x4F,   #   Right Arrow
     0x62,   #   Keypad 0
     0x00,   #
-    0x63,   #   Keypad . / del
-    0x00,   #                       20
+    0x63,   #   Keypad . / del      20
 ]
 
 qwerty = __r0 + __r1 + __r2 + __r3 + __r4 + __r5

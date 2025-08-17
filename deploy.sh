@@ -17,4 +17,4 @@ if [ "$board_uid" != "FFAB29BA7874302A" ]; then
   exit 1;
 fi
 
-rsync -avH ./src/ /media/pietrovich/CIRCUITPY && sync
+rsync -avH --exclude-from ./.rsyncignore ./src/ /media/pietrovich/CIRCUITPY && sync

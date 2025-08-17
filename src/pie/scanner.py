@@ -30,7 +30,8 @@ class UKbdScanner(Scanner):
         # 104-key ansi layout translated into virtual matrix of 6 rows x 21 column
         self._key_count = 6 * 21
         self.offset = 0  # Will be set by KMK if needed
-        self.pressed_keys = []
+        self.pressed_keys_known = []
+        self.queue = []
 
         # # Track previous state for change detection
         # self._prev_state = [True] * self._key_count  # True = not pressed (active low)
@@ -48,24 +49,30 @@ class UKbdScanner(Scanner):
 
         # try to read data from the keyboard
         try:
-            count = self.ukbd.read(self.kbd_endpoint_address, self.buf, timeout=10)
+            count = self.ukbd.read(self.kbd_endpoint_address, self.buf, 5)
 
         # if there is no data it will raise USBTimeoutError
         except usb.core.USBTimeoutError:
             # Nothing to do if there is no data for this keyboard
             return None
 
-        key_pressed_index = self.get_key_index(self.buf)
+        pressed_now = self.get_keys_pressed(self.buf)
+        for ix in self.pressed_keys_known:
+            if not ix in pressed_now:
+                self.pressed_keys_known.remove(ix)
+                self.queue.append(KeypadEvent(ix, False))
 
-        if key_pressed_index > -1:
-            debug('sending key pressed ', key_pressed_index)
-            # e = KeypadEvent(1, self.flag)
-            #debug('xxxx', e.key_number, e.pressed)
-            #return e
-        #else:
-        #    return KeypadEvent(1, False)
+        for ix in pressed_now:
+            if not ix in self.pressed_keys_known:
+                self.pressed_keys_known.append(ix)
+                self.queue.append(KeypadEvent(ix, True))
 
-        return None  # No changes
+
+        e = None
+        if len(self.queue) > 0:
+            e = self.queue.pop()
+
+        return e  # No changes
 
     @property
     def key_count(self):
@@ -78,44 +85,40 @@ class UKbdScanner(Scanner):
         except ValueError:
             return -1
 
-    def get_key_index(self, report: array[int]):
-        modifiers = report[0]
-        key_index = -1
+    def get_keys_pressed(self, report: array[int]):
+        pressed = []
 
+        modifiers = report[0]
         if modifiers != 0:
-            debug(f'modifiers 0b{modifiers:08b}')
-            if modifiers & _right_shift == _right_shift:
-                debug('right shift')
-                if self.last_modifiers & _right_shift == 0:
-                    self.last_modifiers = self.last_modifiers | _right_shift
-                    return -1
-            if modifiers & _left_shift == _left_shift:
-                debug('left shift')
+            # debug(f'modifiers 0b{modifiers:08b}')
             if modifiers & _left_ctrl == _left_ctrl:
-                debug('left ctrl')
-            if modifiers & _right_ctrl == _right_ctrl:
-                debug('right ctrl')
+                pressed.append(self.index_of(qwerty, 0xE0))
+            if modifiers & _left_shift == _left_shift:
+                pressed.append(self.index_of(qwerty, 0xE1))
             if modifiers & _left_alt == _left_alt:
-                debug('left alt')
-            if modifiers & _right_alt == _right_alt:
-                debug('right alt')
+                pressed.append(self.index_of(qwerty, 0xE2))
             if modifiers & _left_gui == _left_gui:
-                debug('left gui')
+                pressed.append(self.index_of(qwerty, 0xE3))
+            if modifiers & _right_ctrl == _right_ctrl:
+                pressed.append(self.index_of(qwerty, 0xE4))
+            if modifiers & _right_shift == _right_shift:
+                pressed.append(self.index_of(qwerty, 0xE5))
+            if modifiers & _right_alt == _right_alt:
+                pressed.append(self.index_of(qwerty, 0xE6))
             if modifiers & _right_gui == _right_gui:
-                debug('right gui')
+                pressed.append(self.index_of(qwerty, 0xE7))
 
         for i in range(2, 8):
             key = report[i]
 
             # Skip if no key or error rollover
             if key in {0, 1}:
-                # debug(f'noop: {i} 0x{key:02X}')
                 continue
 
             key_index = self.index_of(qwerty, key)
             if key_index > -1:
-                break
+                pressed.append(key_index)
+            else:
+                debug(f'unknown key pressed: 0x{key:02X}')
 
-            debug(f'unknown key pressed: 0x{key:02X}')
-
-        return key_index
+        return pressed
