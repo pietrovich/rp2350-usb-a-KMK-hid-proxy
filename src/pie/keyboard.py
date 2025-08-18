@@ -12,6 +12,7 @@ from kmk.kmk_keyboard import KMKKeyboard
 
 from .scanner import UKbdScanner
 from .keymap import ansi104keys_stub, ansi104coord
+from .lock_status import PrintLockStatus
 
 from kmk.utils import Debug
 
@@ -22,6 +23,7 @@ debug = Debug('usb.ansi.keyboard')
 class UsbAnsiKeyboard(KMKKeyboard):
     def __init__(self, pin_data_plus, pin_data_minus):
         super().__init__()
+        self.extensions.append(PrintLockStatus())
         self.init()
         debug('started')
 

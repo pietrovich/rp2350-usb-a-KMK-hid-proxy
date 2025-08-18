@@ -30,7 +30,9 @@ class UKbdScanner(Scanner):
         self._key_count = 6 * 21
         self.offset = 0  # Will be set by KMK if needed
         self.pressed_keys_known = []
+        self.pressed_mods_known = []
         self.queue = []
+        self.phantom = False
 
         # # Track previous state for change detection
         # self._prev_state = [True] * self._key_count  # True = not pressed (active low)
@@ -53,29 +55,59 @@ class UKbdScanner(Scanner):
             #return None
 
         if count > 0:
-            pressed_now = self.get_keys_pressed(buf)
-            # none is returned if rollover error occurred
-            # lets skip this frame and wait for next report
-            if pressed_now is None:
-                return None
+            phantom, mods, keys = self.get_keys_pressed(buf)
+            if debug.enabled:
+                debug('buffer:', buf)
+                debug('queue before:', self.queue)
+                debug('reported phantom:', phantom)
+                debug('reported mods:', mods)
+                debug('reported keys:', keys)
+                debug('known pressed mods:', self.pressed_mods_known)
+                debug('known pressed keys:', self.pressed_keys_known)
+                debug('')
 
 
-            debug('buffer:', buf)
-            debug('queue before:', self.queue)
-            debug('reported pressed:', pressed_now)
-            debug('known pressed before:', self.pressed_keys_known)
-            for pix in self.pressed_keys_known:
-                if not pix in pressed_now:
-                    self.pressed_keys_known.remove(pix)
-                    self.queue.append(KeypadEvent(pix, False))
+            released_keys = []
+            released_mods = []
+            for pix in self.pressed_mods_known:
+                if not pix in mods:
+                    released_mods.append(pix)
 
-            for cix in pressed_now:
-                if not cix in self.pressed_keys_known:
-                    self.pressed_keys_known.append(cix)
-                    self.queue.append(KeypadEvent(cix, True))
+            if not phantom:
+                for pix in self.pressed_keys_known:
+                    if not pix in keys:
+                        released_keys.append(pix)
 
-            debug('known pressed after:', self.pressed_keys_known)
-            debug('queue after:', self.queue)
+            for rix in released_keys:
+                self.pressed_keys_known.remove(rix)
+                self.queue.append(KeypadEvent(rix, False))
+                if debug.enabled:
+                    debug('released key ', rix)
+
+            for rix in released_mods:
+                self.pressed_mods_known.remove(rix)
+                self.queue.append(KeypadEvent(rix, False))
+                if debug.enabled:
+                    debug('released mod ', rix)
+
+            for mix in mods:
+                if not mix in self.pressed_mods_known:
+                    self.pressed_mods_known.append(mix)
+                    self.queue.append(KeypadEvent(mix, True))
+
+            for kix in keys:
+                if not kix in self.pressed_keys_known:
+                    self.pressed_keys_known.append(kix)
+                    self.queue.append(KeypadEvent(kix, True))
+
+            if debug.enabled:
+                debug('report processed')
+                debug('queue after:', self.queue)
+                debug('known pressed mods:', self.pressed_mods_known)
+                debug('known pressed keys:', self.pressed_keys_known)
+                debug('')
+
+            self.phantom = phantom
 
         e = None
         if len(self.queue) > 0:
@@ -97,27 +129,29 @@ class UKbdScanner(Scanner):
             return -1
 
     def get_keys_pressed(self, report: array[int]):
-        pressed = []
+        phantom = False
+        mods = []
+        keys = []
 
         modifiers = report[0]
         if modifiers != 0:
             # debug(f'modifiers 0b{modifiers:08b}')
             if modifiers & _left_ctrl == _left_ctrl:
-                pressed.append(self.index_of(qwerty, 0xE0))
+                mods.append(self.index_of(qwerty, 0xE0))
             if modifiers & _left_shift == _left_shift:
-                pressed.append(self.index_of(qwerty, 0xE1))
+                mods.append(self.index_of(qwerty, 0xE1))
             if modifiers & _left_alt == _left_alt:
-                pressed.append(self.index_of(qwerty, 0xE2))
+                mods.append(self.index_of(qwerty, 0xE2))
             if modifiers & _left_gui == _left_gui:
-                pressed.append(self.index_of(qwerty, 0xE3))
+                mods.append(self.index_of(qwerty, 0xE3))
             if modifiers & _right_ctrl == _right_ctrl:
-                pressed.append(self.index_of(qwerty, 0xE4))
+                mods.append(self.index_of(qwerty, 0xE4))
             if modifiers & _right_shift == _right_shift:
-                pressed.append(self.index_of(qwerty, 0xE5))
+                mods.append(self.index_of(qwerty, 0xE5))
             if modifiers & _right_alt == _right_alt:
-                pressed.append(self.index_of(qwerty, 0xE6))
+                mods.append(self.index_of(qwerty, 0xE6))
             if modifiers & _right_gui == _right_gui:
-                pressed.append(self.index_of(qwerty, 0xE7))
+                mods.append(self.index_of(qwerty, 0xE7))
 
         for i in range(2, 8):
             key = report[i]
@@ -127,12 +161,13 @@ class UKbdScanner(Scanner):
                 continue
 
             if key == 1:
-                return None
+                phantom = True
+                continue
 
             key_index = self.index_of(qwerty, key)
             if key_index > -1:
-                pressed.append(key_index)
+                keys.append(key_index)
             else:
                 debug(f'unknown key pressed: 0x{key:02X}')
 
-        return pressed
+        return phantom, mods, keys

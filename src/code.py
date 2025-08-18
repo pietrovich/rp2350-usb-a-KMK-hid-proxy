@@ -19,7 +19,7 @@ import time
 #     pKbd.go()
 
 from kmk.utils import Debug
-Debug.enabled = False
+Debug.enabled = True
 
 import usb_host
 usb_host.Port(board.USB_HOST_DATA_PLUS, board.USB_HOST_DATA_MINUS)
