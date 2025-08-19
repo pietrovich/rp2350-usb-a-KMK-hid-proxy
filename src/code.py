@@ -56,6 +56,7 @@ LT1 = KC.LT(1, KC.LEADER)
 
 M_FUNCTION = KC.MACRO("function () {}", Tap(KC.LEFT), Tap(KC.ENTER))
 M_ECHO = KC.MACRO("console.log();", Tap(KC.LEFT), Tap(KC.LEFT))
+M_REWIRE_SET = KC.MACRO("__set__();", Tap(KC.LEFT), Tap(KC.LEFT))
 M_RETURN = KC.MACRO("return ;", Tap(KC.LEFT))
 M_DESCRIBE = KC.MACRO(
     Press(KC.LCTL),
@@ -97,9 +98,17 @@ M1R = M_RETURN
 M1F = M_FUNCTION
 M1KP0 = KC.MACRO('false')
 M1KP1 = KC.MACRO('true')
-M1UP = KC.LALT(KC.UP)
+M1KP2 = _cas(KC.N2)
+M1KP3 = _cas(KC.N3)
+M1KP4 = _cas(KC.N4)
+M1KP5 = _cas(KC.N5)
+M1KP6 = _cas(KC.N6)
+M1KP7 = _cas(KC.N7)
+M1KP8 = _cas(KC.N8)
+M1KP9 = _cas(KC.N9)
+M1UP = M1KP2
 M1LEFT = _cas(KC.LBRC)
-M1DOWN = KC.LALT(KC.DOWN)
+M1DOWN = M1KP3
 M1RIGHT = _cas(KC.RBRC)
 
 combos.combos = [
@@ -111,23 +120,24 @@ combos.combos = [
     Sequence((KC.LEADER, KC.F), M_FUNCTION, per_key_timeout=True, fast_reset=True, timeout=1000),
     Sequence((KC.LEADER, KC.R), M_RETURN, per_key_timeout=True, fast_reset=True, timeout=1000),
     Sequence((KC.LEADER, KC.E), M_ECHO, per_key_timeout=True, fast_reset=True, timeout=1000),
+    Sequence((KC.LEADER, KC.MINS, KC.S), M_REWIRE_SET, per_key_timeout=True, fast_reset=True, timeout=1000),
 
-    Chord((KC.LALT, KC.LSFT, KC.F), M_FUNCTION, per_key_timeout=True, fast_reset=False, timeout=500),
-    Chord((KC.LALT, KC.LSFT, KC.E), M_ECHO, per_key_timeout=True, fast_reset=False, timeout=500),
-    Chord((KC.LALT, KC.R), M_RETURN, per_key_timeout=True, fast_reset=False, timeout=500),
-
-    Chord((KC.LALT, KC.KP_0), M1KP0, per_key_timeout=True, fast_reset=False, timeout=1000),
-    Chord((KC.LALT, KC.KP_1), M1KP1, per_key_timeout=True, fast_reset=False, timeout=1000),
-    Chord((KC.LALT, KC.KP_4), _cas(KC.N4), per_key_timeout=True, fast_reset=False, timeout=1000),
-    Chord((KC.LALT, KC.KP_5), _cas(KC.N5), per_key_timeout=True, fast_reset=False, timeout=1000),
-    Chord((KC.LALT, KC.KP_6), _cas(KC.N6), per_key_timeout=True, fast_reset=False, timeout=1000),
-    Chord((KC.LALT, KC.KP_7), _cas(KC.N7), per_key_timeout=True, fast_reset=False, timeout=1000),
-    Chord((KC.LALT, KC.KP_8), _cas(KC.N8), per_key_timeout=True, fast_reset=False, timeout=1000),
-    Chord((KC.LALT, KC.KP_9), _cas(KC.N9), per_key_timeout=True, fast_reset=False, timeout=1000),
-    Chord((KC.LALT, KC.KP_SLASH), _cs(KC.KP_SLASH), per_key_timeout=True, fast_reset=False, timeout=1000),
-    Chord((KC.LALT, KC.KP_ASTERISK), _cs(KC.KP_ASTERISK), per_key_timeout=True, fast_reset=False, timeout=1000),
-    Chord((KC.LALT, KC.KP_MINUS), _cs(KC.KP_MINUS), per_key_timeout=True, fast_reset=False, timeout=1000),
-    Chord((KC.LALT, KC.LGUI), KC.MO(1), per_key_timeout=False, fast_reset=True, timeout=80),
+    # Chord((KC.LALT, KC.LSFT, KC.F), M_FUNCTION, per_key_timeout=True, fast_reset=False, timeout=500),
+    # Chord((KC.LALT, KC.LSFT, KC.E), M_ECHO, per_key_timeout=True, fast_reset=False, timeout=500),
+    # Chord((KC.LALT, KC.R), M_RETURN, per_key_timeout=True, fast_reset=False, timeout=500),
+    #
+    # Chord((KC.LALT, KC.KP_0), M1KP0, per_key_timeout=True, fast_reset=False, timeout=1000),
+    # Chord((KC.LALT, KC.KP_1), M1KP1, per_key_timeout=True, fast_reset=False, timeout=1000),
+    # Chord((KC.LALT, KC.KP_4), M1KP4, per_key_timeout=True, fast_reset=False, timeout=1000),
+    # Chord((KC.LALT, KC.KP_5), M1KP5, per_key_timeout=True, fast_reset=False, timeout=1000),
+    # Chord((KC.LALT, KC.KP_6), M1KP6, per_key_timeout=True, fast_reset=False, timeout=1000),
+    # Chord((KC.LALT, KC.KP_7), M1KP7, per_key_timeout=True, fast_reset=False, timeout=1000),
+    # Chord((KC.LALT, KC.KP_8), M1KP8, per_key_timeout=True, fast_reset=False, timeout=1000),
+    # Chord((KC.LALT, KC.KP_9), M1KP9, per_key_timeout=True, fast_reset=False, timeout=1000),
+    # Chord((KC.LALT, KC.KP_SLASH), _cs(KC.KP_SLASH), per_key_timeout=True, fast_reset=False, timeout=1000),
+    # Chord((KC.LALT, KC.KP_ASTERISK), _cs(KC.KP_ASTERISK), per_key_timeout=True, fast_reset=False, timeout=1000),
+    # Chord((KC.LALT, KC.KP_MINUS), _cs(KC.KP_MINUS), per_key_timeout=True, fast_reset=False, timeout=1000),
+    # Chord((KC.LALT, KC.LGUI), KC.MO(1), per_key_timeout=False, fast_reset=True, timeout=80),
 ]
 
 pKbd.keymap = [
@@ -142,9 +152,9 @@ pKbd.keymap = [
     [
         _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,   _______,    _______,    _______ ,
         _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,   _______,    _______,    _______ ,
-        _______,    _______,    _______,    M1E,        M1R,        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,   _______,    _______,    _______ ,
-        _______,    _______,    _______,    _______,    M1F,        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,   _______,    _______,    _______ ,
-        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    M1UP,       _______,     M1KP1,     _______,    _______,    _______ ,
+        _______,    _______,    _______,    M1E,        M1R,        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     M1KP7,     M1KP8,      M1KP9,      _______ ,
+        _______,    _______,    _______,    _______,    M1F,        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     M1KP4,     M1KP5,      M1KP6,      _______ ,
+        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    M1UP,       _______,     M1KP1,     M1KP2,      M1KP3,      _______ ,
         _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    M1LEFT,     M1DOWN,     M1RIGHT,     M1KP0,     _______,    _______,    _______ ,
     ]
 ]
