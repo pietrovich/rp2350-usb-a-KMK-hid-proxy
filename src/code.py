@@ -2,6 +2,7 @@ import sys
 import board
 import time
 
+
 # from kmk.kmk_keyboard import KMKKeyboard
 # from kmk.scanners import DiodeOrientation
 # from kmk.keys import KC
@@ -19,25 +20,78 @@ import time
 #     pKbd.go()
 
 from kmk.utils import Debug
+from pie.keymap import ansi104keys
+from pie.keyboard import UsbAnsiKeyboard
+from kmk.keys import KC
+from kmk.modules.layers import Layers
+from kmk.modules.combos import Combos, Combo, Chord, Sequence
+from kmk.modules.macros import Macros, Press, Release, Tap
+
 Debug.enabled = True
 
 import usb_host
 usb_host.Port(board.USB_HOST_DATA_PLUS, board.USB_HOST_DATA_MINUS)
 sys.path.insert(0, f'./kmk')
 
-from pie.keyboard import UsbAnsiKeyboard
-
 while not UsbAnsiKeyboard.is_ready():
     time.sleep(0.1)
 
 pKbd = UsbAnsiKeyboard(board.USB_HOST_DATA_PLUS, board.USB_HOST_DATA_MINUS)
+pKbd.modules.append(Layers())
+
+combos = Combos()
+pKbd.modules.append(combos)
+
+macros = Macros()
+pKbd.modules.append(macros)
+
+_______ = KC.NO
+MO1 = KC.MO(1)
+
+pKbd.keymap = [
+    [
+        KC.ESC,     _______,    KC.F1,      KC.F2,      KC.F3,      KC.F4,      KC.F5,      KC.F6,      KC.F7,      KC.F8,      KC.F9,      KC.F10,     KC.F11,     KC.F12,     KC.PSCR,    KC.SLCK,    KC.BRK,     _______,    _______,        _______,        _______,
+        KC.GRV,     KC.N1,      KC.N2,      KC.N3,      KC.N4,      KC.N5,      KC.N6,      KC.N7,      KC.N8,      KC.N9,      KC.N0,      KC.MINS,    KC.EQL,     KC.BSPC,    KC.INS,     KC.HOME,    KC.PGUP,    KC.NLCK,    KC.KP_SLASH,    KC.KP_ASTERISK, KC.KP_MINUS,
+        KC.TAB,     KC.Q,       KC.W,       KC.E,       KC.R,       KC.T,       KC.Y,       KC.U,       KC.I,       KC.O,       KC.P,       KC.LBRC,    KC.RBRC,    KC.BSLS,    KC.DEL,     KC.END,     KC.PGDN,    KC.KP_7,    KC.KP_8,        KC.KP_9,        KC.KP_PLUS,
+        KC.LEADER,  KC.A,       KC.S,       KC.D,       KC.F,       KC.G,       KC.H,       KC.J,       KC.K,       KC.L,       KC.SCLN,    KC.QUOT,    KC.ENTER,   _______,    _______,    _______,    _______,    KC.KP_4,    KC.KP_5,        KC.KP_6,        _______,
+        KC.LSFT,    _______,    KC.Z,       KC.X,       KC.C,       KC.V,       KC.B,       KC.N,       KC.M,       KC.COMMA,   KC.DOT,     KC.SLSH,    KC.RSFT,    _______,    _______,    KC.UP,      _______,    KC.KP_1,    KC.KP_2,        KC.KP_3,        KC.KP_ENTER,
+        KC.LCTL,    KC.LGUI,    KC.LALT,    KC.SPACE,   _______,    _______,    _______,    _______,    _______,    _______,    _______,    KC.RALT,    KC.MO(1),   KC.MO(1),   KC.RCTL,    KC.LEFT,    KC.DOWN,    KC.RIGHT,   KC.KP_0,        _______,        KC.KP_DOT,      _______
+    ],
+    [
+        _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______ ,
+        _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______ ,
+        _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______ ,
+        _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______ ,
+        _______, _______, KC.LSFT(KC.Z), _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______ ,
+        _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______ ,
+    ]
+]
+
+WOW = KC.MACRO("Wow, KMK is awesome!")
+M_FUNCTION = KC.MACRO("function () {}", Tap(KC.LEFT), Tap(KC.ENTER))
+
+combos.combos = [
+    Sequence((KC.LEADER, KC.A), KC.LCTL(KC.A)),  # select All
+    Chord((KC.K, KC.L), KC.LEFT, per_key_timeout=True, fast_reset=False, timeout=100),
+
+    # Combo((KC.I, KC.O), KC.UP),
+    Sequence((KC.LEADER, KC.Q, KC.Q, KC.D), KC.X, per_key_timeout=True, fast_reset=True, timeout=1000),
+
+    Chord((KC.LALT, KC.LSFT, KC.F), M_FUNCTION, per_key_timeout=True, fast_reset=False, timeout=600),
+    Chord((KC.LALT, KC.KP_1), KC.MACRO('true'), per_key_timeout=True, fast_reset=False, timeout=1000),
+    Chord((KC.LALT, KC.KP_0), KC.MACRO('false'), per_key_timeout=True, fast_reset=False, timeout=1000),
+]
+
+#function () {
+# }
+
 if __name__ == '__main__':
     pKbd.go()
 
 
 
 
-# while True:
+# while True:aaa
 #     # try to read data from the keyboard
 #     try:
 #         count = ukbd.read(kbd_endpoint_address, buf, timeout=10)

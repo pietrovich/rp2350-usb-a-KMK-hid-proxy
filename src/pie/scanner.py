@@ -10,6 +10,7 @@ from kmk.utils import Debug
 from .ansi104 import qwerty
 
 debug = Debug('usb.scanner')
+Debug.enabled = False
 
 _left_ctrl = 1
 _left_shift = 1 << 1
@@ -47,7 +48,6 @@ class UKbdScanner(Scanner):
         # try to read data from the keyboard
         try:
             count = self.ukbd.read(self.kbd_endpoint_address, buf, 5)
-            debug(count)
         except usb.core.USBTimeoutError:
             # if there is no data it will raise USBTimeoutError
             # Nothing to do if there is no data for this keyboard
@@ -112,8 +112,9 @@ class UKbdScanner(Scanner):
         e = None
         if len(self.queue) > 0:
             e = self.queue.pop()
-            debug('sending', e)
-            debug('queue after sent key:', len(self.queue), self.queue)
+            if debug.enabled:
+                debug('sending', e)
+                debug('queue after sent key:', len(self.queue), self.queue)
 
         return e  # No changes
 

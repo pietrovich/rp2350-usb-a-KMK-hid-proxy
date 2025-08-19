@@ -23,7 +23,6 @@ debug = Debug('usb.ansi.keyboard')
 class UsbAnsiKeyboard(KMKKeyboard):
     def __init__(self, pin_data_plus, pin_data_minus):
         super().__init__()
-        self.extensions.append(PrintLockStatus())
         self.init()
         debug('started')
 
@@ -33,6 +32,7 @@ class UsbAnsiKeyboard(KMKKeyboard):
 
             self.keymap = ansi104keys_stub
             self.matrix = UKbdScanner(device, address)
+            self.extensions.append(PrintLockStatus(device, address))
         else:
             debug('USB Host inactive')
 

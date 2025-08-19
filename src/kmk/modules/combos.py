@@ -10,7 +10,7 @@ from kmk.modules import Module
 from kmk.utils import Debug
 
 debug = Debug(__name__)
-
+debug.enabled = True
 
 class _ComboState:
     RESET = const(0)
@@ -135,6 +135,7 @@ class Combos(Module):
             return self.on_release(keyboard, key, int_coord)
 
     def on_press(self, keyboard: KMKKeyboard, key: Key, int_coord: Optional[int]):
+        debug(key)
         # refill potential matches from timed-out matches
         if self.count_matching() == 0:
             for combo in self.combos:
