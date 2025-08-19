@@ -26,6 +26,7 @@ from kmk.keys import KC
 from kmk.modules.layers import Layers
 from kmk.modules.combos import Combos, Combo, Chord, Sequence
 from kmk.modules.macros import Macros, Press, Release, Tap, Delay
+from kmk.modules.tapdance import TapDance
 
 Debug.enabled = False
 
@@ -45,29 +46,14 @@ pKbd.modules.append(combos)
 macros = Macros()
 pKbd.modules.append(macros)
 
+tapdance = TapDance()
+tapdance.tap_time = 750
+pKbd.modules.append(tapdance)
+
 _______ = KC.NO
 MO1 = KC.MO(1)
+LT1 = KC.LT(1, KC.LEADER)
 
-pKbd.keymap = [
-    [
-        KC.ESC,     _______,    KC.F1,      KC.F2,      KC.F3,      KC.F4,      KC.F5,      KC.F6,      KC.F7,      KC.F8,      KC.F9,      KC.F10,     KC.F11,     KC.F12,     KC.PSCR,    KC.SLCK,    KC.BRK,     _______,    _______,        _______,        _______,
-        KC.GRV,     KC.N1,      KC.N2,      KC.N3,      KC.N4,      KC.N5,      KC.N6,      KC.N7,      KC.N8,      KC.N9,      KC.N0,      KC.MINS,    KC.EQL,     KC.BSPC,    KC.INS,     KC.HOME,    KC.PGUP,    KC.NLCK,    KC.KP_SLASH,    KC.KP_ASTERISK, KC.KP_MINUS,
-        KC.TAB,     KC.Q,       KC.W,       KC.E,       KC.R,       KC.T,       KC.Y,       KC.U,       KC.I,       KC.O,       KC.P,       KC.LBRC,    KC.RBRC,    KC.BSLS,    KC.DEL,     KC.END,     KC.PGDN,    KC.KP_7,    KC.KP_8,        KC.KP_9,        KC.KP_PLUS,
-        KC.LEADER,  KC.A,       KC.S,       KC.D,       KC.F,       KC.G,       KC.H,       KC.J,       KC.K,       KC.L,       KC.SCLN,    KC.QUOT,    KC.ENTER,   _______,    _______,    _______,    _______,    KC.KP_4,    KC.KP_5,        KC.KP_6,        _______,
-        KC.LSFT,    _______,    KC.Z,       KC.X,       KC.C,       KC.V,       KC.B,       KC.N,       KC.M,       KC.COMMA,   KC.DOT,     KC.SLSH,    KC.RSFT,    _______,    _______,    KC.UP,      _______,    KC.KP_1,    KC.KP_2,        KC.KP_3,        KC.KP_ENTER,
-        KC.LCTL,    KC.LGUI,    KC.LALT,    KC.SPACE,   _______,    _______,    _______,    _______,    _______,    _______,    _______,    KC.RALT,    KC.MO(1),   KC.MO(1),   KC.RCTL,    KC.LEFT,    KC.DOWN,    KC.RIGHT,   KC.KP_0,        _______,        KC.KP_DOT,      _______
-    ],
-    [
-        _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______ ,
-        _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______ ,
-        _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______ ,
-        _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______ ,
-        _______, _______, KC.LSFT(KC.Z), _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______ ,
-        _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______, _______ ,
-    ]
-]
-
-WOW = KC.MACRO("Wow, KMK is awesome!")
 M_FUNCTION = KC.MACRO("function () {}", Tap(KC.LEFT), Tap(KC.ENTER))
 M_ECHO = KC.MACRO("console.log();", Tap(KC.LEFT), Tap(KC.LEFT))
 M_RETURN = KC.MACRO("return ;", Tap(KC.LEFT))
@@ -75,11 +61,11 @@ M_DESCRIBE = KC.MACRO(
     Press(KC.LCTL),
         Tap(KC.J),
     Release(KC.LCTL),
-    Delay(100),
+    Delay(400),
     Tap(KC.Q),
     Tap(KC.Q),
     Tap(KC.D),
-    Delay(100),
+    Delay(400),
     Tap(KC.TAB)
 )
 def _cs(key):
@@ -106,21 +92,32 @@ def _cas(key):
 # M_NUM7 = _cas(KC.N7)
 # M_NUM8 = _cas(KC.N8)
 # M_NUM9 = _cas(KC.N9)
-
+M1E = M_ECHO
+M1R = M_RETURN
+M1F = M_FUNCTION
+M1KP0 = KC.MACRO('false')
+M1KP1 = KC.MACRO('true')
+M1UP = KC.LALT(KC.UP)
+M1LEFT = _cas(KC.LBRC)
+M1DOWN = KC.LALT(KC.DOWN)
+M1RIGHT = _cas(KC.RBRC)
 
 combos.combos = [
     Sequence((KC.LEADER, KC.A), KC.LCTL(KC.A)),  # select All
     Chord((KC.K, KC.L), KC.LEFT, per_key_timeout=True, fast_reset=False, timeout=100),
 
     # Combo((KC.I, KC.O), KC.UP),
-    Sequence((KC.LEADER, KC.Q, KC.Q, KC.D), KC.X, per_key_timeout=True, fast_reset=True, timeout=1000),
+    Sequence((KC.LEADER, KC.Q, KC.D), M_DESCRIBE, per_key_timeout=True, fast_reset=True, timeout=1000),
+    Sequence((KC.LEADER, KC.F), M_FUNCTION, per_key_timeout=True, fast_reset=True, timeout=1000),
+    Sequence((KC.LEADER, KC.R), M_RETURN, per_key_timeout=True, fast_reset=True, timeout=1000),
+    Sequence((KC.LEADER, KC.E), M_ECHO, per_key_timeout=True, fast_reset=True, timeout=1000),
 
     Chord((KC.LALT, KC.LSFT, KC.F), M_FUNCTION, per_key_timeout=True, fast_reset=False, timeout=500),
     Chord((KC.LALT, KC.LSFT, KC.E), M_ECHO, per_key_timeout=True, fast_reset=False, timeout=500),
     Chord((KC.LALT, KC.R), M_RETURN, per_key_timeout=True, fast_reset=False, timeout=500),
 
-    Chord((KC.LALT, KC.KP_0), KC.MACRO('false'), per_key_timeout=True, fast_reset=False, timeout=1000),
-    Chord((KC.LALT, KC.KP_1), KC.MACRO('true'), per_key_timeout=True, fast_reset=False, timeout=1000),
+    Chord((KC.LALT, KC.KP_0), M1KP0, per_key_timeout=True, fast_reset=False, timeout=1000),
+    Chord((KC.LALT, KC.KP_1), M1KP1, per_key_timeout=True, fast_reset=False, timeout=1000),
     Chord((KC.LALT, KC.KP_4), _cas(KC.N4), per_key_timeout=True, fast_reset=False, timeout=1000),
     Chord((KC.LALT, KC.KP_5), _cas(KC.N5), per_key_timeout=True, fast_reset=False, timeout=1000),
     Chord((KC.LALT, KC.KP_6), _cas(KC.N6), per_key_timeout=True, fast_reset=False, timeout=1000),
@@ -130,6 +127,26 @@ combos.combos = [
     Chord((KC.LALT, KC.KP_SLASH), _cs(KC.KP_SLASH), per_key_timeout=True, fast_reset=False, timeout=1000),
     Chord((KC.LALT, KC.KP_ASTERISK), _cs(KC.KP_ASTERISK), per_key_timeout=True, fast_reset=False, timeout=1000),
     Chord((KC.LALT, KC.KP_MINUS), _cs(KC.KP_MINUS), per_key_timeout=True, fast_reset=False, timeout=1000),
+    Chord((KC.LALT, KC.LGUI), KC.MO(1), per_key_timeout=False, fast_reset=True, timeout=80),
+]
+
+pKbd.keymap = [
+    [
+        KC.ESC,     _______,    KC.F1,      KC.F2,      KC.F3,      KC.F4,      KC.F5,      KC.F6,      KC.F7,      KC.F8,      KC.F9,      KC.F10,     KC.F11,     KC.F12,     KC.PSCR,    KC.SLCK,    KC.BRK,     _______,    _______,        _______,        _______,
+        KC.GRV,     KC.N1,      KC.N2,      KC.N3,      KC.N4,      KC.N5,      KC.N6,      KC.N7,      KC.N8,      KC.N9,      KC.N0,      KC.MINS,    KC.EQL,     KC.BSPC,    KC.INS,     KC.HOME,    KC.PGUP,    KC.NLCK,    KC.KP_SLASH,    KC.KP_ASTERISK, KC.KP_MINUS,
+        KC.TAB,     KC.Q,       KC.W,       KC.E,       KC.R,       KC.T,       KC.Y,       KC.U,       KC.I,       KC.O,       KC.P,       KC.LBRC,    KC.RBRC,    KC.BSLS,    KC.DEL,     KC.END,     KC.PGDN,    KC.KP_7,    KC.KP_8,        KC.KP_9,        KC.KP_PLUS,
+        LT1,        KC.A,       KC.S,       KC.D,       KC.F,       KC.G,       KC.H,       KC.J,       KC.K,       KC.L,       KC.SCLN,    KC.QUOT,    KC.ENTER,   _______,    _______,    _______,    _______,    KC.KP_4,    KC.KP_5,        KC.KP_6,        _______,
+        KC.LSFT,    _______,    KC.Z,       KC.X,       KC.C,       KC.V,       KC.B,       KC.N,       KC.M,       KC.COMMA,   KC.DOT,     KC.SLSH,    KC.RSFT,    _______,    _______,    KC.UP,      _______,    KC.KP_1,    KC.KP_2,        KC.KP_3,        KC.KP_ENTER,
+        KC.LCTL,    KC.LGUI,    KC.LALT,    KC.SPACE,   _______,    _______,    _______,    _______,    _______,    _______,    KC.RALT,    KC.MO(1),   KC.MO(1),   KC.RCTL,    KC.LEFT,    KC.DOWN,    KC.RIGHT,   KC.KP_0,    _______,        KC.KP_DOT,      _______
+    ],
+    [
+        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,   _______,    _______,    _______ ,
+        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,   _______,    _______,    _______ ,
+        _______,    _______,    _______,    M1E,        M1R,        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,   _______,    _______,    _______ ,
+        _______,    _______,    _______,    _______,    M1F,        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,   _______,    _______,    _______ ,
+        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    M1UP,       _______,     M1KP1,     _______,    _______,    _______ ,
+        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    M1LEFT,     M1DOWN,     M1RIGHT,     M1KP0,     _______,    _______,    _______ ,
+    ]
 ]
 
 if __name__ == '__main__':

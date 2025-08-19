@@ -166,7 +166,6 @@ __r5 = [
     0x00,   #
     0x00,   #
     0x00,   #
-    0x00,   #
     0x00,   #                       10
     0xE6,   #   Right Alt
     0xE7,   #   Right Gui
