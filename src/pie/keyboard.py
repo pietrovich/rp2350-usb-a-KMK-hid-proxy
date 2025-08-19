@@ -17,14 +17,13 @@ from .lock_status import PrintLockStatus
 from kmk.utils import Debug
 
 debug = Debug('usb.ansi.keyboard')
-
-
+debug.enabled = False
 
 class UsbAnsiKeyboard(KMKKeyboard):
     def __init__(self, pin_data_plus, pin_data_minus):
         super().__init__()
         self.init()
-        debug('started')
+        print('started')
 
     def init(self):
         if self.is_ready():
@@ -34,7 +33,7 @@ class UsbAnsiKeyboard(KMKKeyboard):
             self.matrix = UKbdScanner(device, address)
             self.extensions.append(PrintLockStatus(device, address))
         else:
-            debug('USB Host inactive')
+            print('USB Host inactive')
 
     @staticmethod
     def is_ready():

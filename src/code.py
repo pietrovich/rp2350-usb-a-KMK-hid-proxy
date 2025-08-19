@@ -25,9 +25,9 @@ from pie.keyboard import UsbAnsiKeyboard
 from kmk.keys import KC
 from kmk.modules.layers import Layers
 from kmk.modules.combos import Combos, Combo, Chord, Sequence
-from kmk.modules.macros import Macros, Press, Release, Tap
+from kmk.modules.macros import Macros, Press, Release, Tap, Delay
 
-Debug.enabled = True
+Debug.enabled = False
 
 import usb_host
 usb_host.Port(board.USB_HOST_DATA_PLUS, board.USB_HOST_DATA_MINUS)
@@ -69,6 +69,44 @@ pKbd.keymap = [
 
 WOW = KC.MACRO("Wow, KMK is awesome!")
 M_FUNCTION = KC.MACRO("function () {}", Tap(KC.LEFT), Tap(KC.ENTER))
+M_ECHO = KC.MACRO("console.log();", Tap(KC.LEFT), Tap(KC.LEFT))
+M_RETURN = KC.MACRO("return ;", Tap(KC.LEFT))
+M_DESCRIBE = KC.MACRO(
+    Press(KC.LCTL),
+        Tap(KC.J),
+    Release(KC.LCTL),
+    Delay(100),
+    Tap(KC.Q),
+    Tap(KC.Q),
+    Tap(KC.D),
+    Delay(100),
+    Tap(KC.TAB)
+)
+def _cs(key):
+    return KC.MACRO(
+        Press(KC.LCTL),
+        Press(KC.LSFT),
+        Tap(key),
+        Release(KC.LSFT),
+        Release(KC.LCTL),
+    )
+
+def _cas(key):
+    return _cs(
+        KC.MACRO(
+            Press(KC.LALT),
+            Tap(key),
+            Release(KC.LALT),
+        )
+    )
+
+# M_NUM4 = _cas(KC.N4)
+# M_NUM5 = _cas(KC.N5)
+# M_NUM6 = _cas(KC.N6)
+# M_NUM7 = _cas(KC.N7)
+# M_NUM8 = _cas(KC.N8)
+# M_NUM9 = _cas(KC.N9)
+
 
 combos.combos = [
     Sequence((KC.LEADER, KC.A), KC.LCTL(KC.A)),  # select All
@@ -77,13 +115,22 @@ combos.combos = [
     # Combo((KC.I, KC.O), KC.UP),
     Sequence((KC.LEADER, KC.Q, KC.Q, KC.D), KC.X, per_key_timeout=True, fast_reset=True, timeout=1000),
 
-    Chord((KC.LALT, KC.LSFT, KC.F), M_FUNCTION, per_key_timeout=True, fast_reset=False, timeout=600),
-    Chord((KC.LALT, KC.KP_1), KC.MACRO('true'), per_key_timeout=True, fast_reset=False, timeout=1000),
-    Chord((KC.LALT, KC.KP_0), KC.MACRO('false'), per_key_timeout=True, fast_reset=False, timeout=1000),
-]
+    Chord((KC.LALT, KC.LSFT, KC.F), M_FUNCTION, per_key_timeout=True, fast_reset=False, timeout=500),
+    Chord((KC.LALT, KC.LSFT, KC.E), M_ECHO, per_key_timeout=True, fast_reset=False, timeout=500),
+    Chord((KC.LALT, KC.R), M_RETURN, per_key_timeout=True, fast_reset=False, timeout=500),
 
-#function () {
-# }
+    Chord((KC.LALT, KC.KP_0), KC.MACRO('false'), per_key_timeout=True, fast_reset=False, timeout=1000),
+    Chord((KC.LALT, KC.KP_1), KC.MACRO('true'), per_key_timeout=True, fast_reset=False, timeout=1000),
+    Chord((KC.LALT, KC.KP_4), _cas(KC.N4), per_key_timeout=True, fast_reset=False, timeout=1000),
+    Chord((KC.LALT, KC.KP_5), _cas(KC.N5), per_key_timeout=True, fast_reset=False, timeout=1000),
+    Chord((KC.LALT, KC.KP_6), _cas(KC.N6), per_key_timeout=True, fast_reset=False, timeout=1000),
+    Chord((KC.LALT, KC.KP_7), _cas(KC.N7), per_key_timeout=True, fast_reset=False, timeout=1000),
+    Chord((KC.LALT, KC.KP_8), _cas(KC.N8), per_key_timeout=True, fast_reset=False, timeout=1000),
+    Chord((KC.LALT, KC.KP_9), _cas(KC.N9), per_key_timeout=True, fast_reset=False, timeout=1000),
+    Chord((KC.LALT, KC.KP_SLASH), _cs(KC.KP_SLASH), per_key_timeout=True, fast_reset=False, timeout=1000),
+    Chord((KC.LALT, KC.KP_ASTERISK), _cs(KC.KP_ASTERISK), per_key_timeout=True, fast_reset=False, timeout=1000),
+    Chord((KC.LALT, KC.KP_MINUS), _cs(KC.KP_MINUS), per_key_timeout=True, fast_reset=False, timeout=1000),
+]
 
 if __name__ == '__main__':
     pKbd.go()
