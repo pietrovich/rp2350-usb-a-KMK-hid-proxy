@@ -27,7 +27,7 @@ from kmk.modules.layers import Layers
 from kmk.modules.combos import Combos, Combo, Chord, Sequence
 from kmk.modules.macros import Macros, Press, Release, Tap, Delay
 from kmk.modules.tapdance import TapDance
-
+from kmk.modules.mouse_jiggler import MouseJiggler
 Debug.enabled = False
 
 import usb_host
@@ -50,11 +50,18 @@ tapdance = TapDance()
 tapdance.tap_time = 750
 pKbd.modules.append(tapdance)
 
+jiggler = MouseJiggler(
+    period_ms=60000,
+    move_step=1
+)
+pKbd.modules.append(jiggler)
+
 _______ = KC.NO
 MO1 = KC.MO(1)
 LT1 = KC.LT(1, KC.LEADER)
 
 M_FUNCTION = KC.MACRO("function () {}", Tap(KC.LEFT), Tap(KC.ENTER))
+M_EXPORT_ASYNC_FUNCTION = KC.MACRO("export async function ")
 M_ECHO = KC.MACRO("console.log();", Tap(KC.LEFT), Tap(KC.LEFT))
 M_REWIRE_SET = KC.MACRO("__set__();", Tap(KC.LEFT), Tap(KC.LEFT))
 M_RETURN = KC.MACRO("return ;", Tap(KC.LEFT))
@@ -94,6 +101,7 @@ def _cas(key):
 # M_NUM8 = _cas(KC.N8)
 # M_NUM9 = _cas(KC.N9)
 M1E = M_ECHO
+M1A = M_EXPORT_ASYNC_FUNCTION
 M1R = M_RETURN
 M1F = M_FUNCTION
 M1KP0 = KC.MACRO('false')
@@ -120,6 +128,7 @@ combos.combos = [
     Sequence((KC.LEADER, KC.F), M_FUNCTION, per_key_timeout=True, fast_reset=True, timeout=1000),
     Sequence((KC.LEADER, KC.R), M_RETURN, per_key_timeout=True, fast_reset=True, timeout=1000),
     Sequence((KC.LEADER, KC.E), M_ECHO, per_key_timeout=True, fast_reset=True, timeout=1000),
+    Sequence((KC.LEADER, KC.E, KC.A, KC.F), M_EXPORT_ASYNC_FUNCTION, per_key_timeout=True, fast_reset=True, timeout=1000),
     Sequence((KC.LEADER, KC.MINS, KC.S), M_REWIRE_SET, per_key_timeout=True, fast_reset=True, timeout=1000),
 
     # Chord((KC.LALT, KC.LSFT, KC.F), M_FUNCTION, per_key_timeout=True, fast_reset=False, timeout=500),
@@ -150,18 +159,19 @@ pKbd.keymap = [
         KC.LCTL,    KC.LGUI,    KC.LALT,    KC.SPACE,   _______,    _______,    _______,    _______,    _______,    _______,    KC.RALT,    KC.MO(1),   KC.MO(1),   KC.RCTL,    KC.LEFT,    KC.DOWN,    KC.RIGHT,   KC.KP_0,    _______,        KC.KP_DOT,      _______
     ],
     [
-        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,   _______,    _______,    _______ ,
-        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,   _______,    _______,    _______ ,
-        _______,    _______,    _______,    M1E,        M1R,        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     M1KP7,     M1KP8,      M1KP9,      _______ ,
-        _______,    _______,    _______,    _______,    M1F,        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     M1KP4,     M1KP5,      M1KP6,      _______ ,
-        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    M1UP,       _______,     M1KP1,     M1KP2,      M1KP3,      _______ ,
-        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    M1LEFT,     M1DOWN,     M1RIGHT,     M1KP0,     _______,    _______,    _______ ,
-    ]
+        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    KC.MJ_START, KC.MJ_STOP, _______,    _______,    _______,    _______,    _______,    _______,    KC.MJ_TOGGLE, _______,   _______,    _______,    _______ ,
+        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,   _______,    _______,    _______ ,
+        _______,    _______,    _______,    M1E,        M1R,        _______,    _______,    _______,    _______,     _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     M1KP7,     M1KP8,      M1KP9,      _______ ,
+        _______,    M1A,        _______,    _______,    M1F,        _______,    _______,    _______,    _______,     _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     M1KP4,     M1KP5,      M1KP6,      _______ ,
+        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,    _______,    _______,    _______,    _______,    _______,    M1UP,       _______,     M1KP1,     M1KP2,      M1KP3,      _______ ,
+        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,    _______,    _______,    _______,    _______,    M1LEFT,     M1DOWN,     M1RIGHT,     M1KP0,     _______,    _______,    _______ ,
+    ],
 ]
 
 if __name__ == '__main__':
     pKbd.go()
 
+jiggler.start()
 
 
 

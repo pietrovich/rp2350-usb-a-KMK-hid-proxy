@@ -6,7 +6,7 @@ from kmk.scheduler import cancel_task, create_task
 from kmk.utils import Debug
 
 debug = Debug(__name__)
-
+debug.enabled = True
 
 class MouseJiggler(Module):
     def __init__(self, period_ms=5000, move_step=1):
@@ -47,15 +47,15 @@ class MouseJiggler(Module):
         if not self._is_jiggling:
             self._task.restart()
             self._is_jiggling = True
-            if debug.enabled:
-                debug('MouseJiggler started.')
+            # if debug.enabled:
+            debug('MouseJiggler started.')
 
     def stop(self, *args, **kwargs):
         if self._is_jiggling:
             cancel_task(self._task)
             self._is_jiggling = False
-            if debug.enabled:
-                debug('MouseJiggler stopped.')
+            # if debug.enabled:
+            debug('MouseJiggler stopped.')
 
     def toggle(self, *args, **kwargs):
         if self._is_jiggling:
@@ -68,7 +68,7 @@ class MouseJiggler(Module):
         return self._is_jiggling
 
     def _jiggle(self, keyboard):
-        if debug.enabled:
-            debug('MouseJiggler jiggling.')
+        # if debug.enabled:
+        debug('MouseJiggler jiggling.')
         AX.X.move(keyboard, random.choice([-1, 1]) * self.move_step)
         AX.Y.move(keyboard, random.choice([-1, 1]) * self.move_step)

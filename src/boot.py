@@ -6,7 +6,7 @@ bootcfg(
     source=board.GP10, # row
     autoreload=False,
     midi=False,
-    mouse=False,
-    storage=True,
-    usb_id={'manufacturer': 'KMK Keyboards', 'product': 'RP2350-usb-keyboard'},
+    mouse=True,
+    storage=False,
+    usb_id={'manufacturer': 'KMK Keyboards', 'product': 'Usb-keyboard-adapter (RP2350)'},
 )
