@@ -47,104 +47,109 @@ class UKbdScanner(Scanner):
 
 
     def scan_for_changes(self):
-        self.scan_counter += 1
-        if self.scan_counter % 50 == 0:
-            print('.' * 50)
-
-
         e = None
-        if len(self.queue) > 0:
-            e = self.queue.pop()
-        if not e is None:
-            if debug.enabled:
-                debug('sending', e)
-                debug('queue after sent key:', len(self.queue), self.queue)
-            return e
-
-        if self.ukbd is None:
-            return None
-
-        self._scan_freq_counter += 1
-
-        count = 0
-        buf = array.array("b", [0] * 8)
-        # try to read data from the keyboard
         try:
-            count = self.ukbd.read(self.kbd_endpoint_address, buf, self._max_wait_time)
-        except usb.core.USBTimeoutError:
-            # if there is no data it will raise USBTimeoutError
-            # Nothing to do if there is no data for this keyboard
-            count = -1
-            #return None
-
-        if count > 0:
-            phantom, mods, keys = self.get_keys_pressed(buf)
-            if debug.enabled:
-                debug('buffer:', buf)
-                debug('queue before:', self.queue)
-                debug('reported phantom:', phantom)
-                debug('reported mods:', mods)
-                debug('reported keys:', keys)
-                debug('known pressed mods:', self.pressed_mods_known)
-                debug('known pressed keys:', self.pressed_keys_known)
-                debug('')
+            self.scan_counter += 1
+            if self.scan_counter % 50 == 0:
+                print('.' * 50)
 
 
-            released_keys = []
-            released_mods = []
-            for pix in self.pressed_mods_known:
-                if not pix in mods:
-                    released_mods.append(pix)
-
-            if not phantom:
-                for pix in self.pressed_keys_known:
-                    if not pix in keys:
-                        released_keys.append(pix)
-
-            for rix in released_keys:
-                self.pressed_keys_known.remove(rix)
-                self.queue.append(KeypadEvent(rix, False))
+            if len(self.queue) > 0:
+                e = self.queue.pop()
+            if not e is None:
                 if debug.enabled:
-                    debug('released key ', rix)
+                    debug('sending', e)
+                    debug('queue after sent key:', len(self.queue), self.queue)
+                return e
 
-            for rix in released_mods:
-                self.pressed_mods_known.remove(rix)
-                self.queue.append(KeypadEvent(rix, False))
+            if self.ukbd is None:
+                return None
+
+            self._scan_freq_counter += 1
+
+            count = 0
+            buf = array.array("b", [0] * 8)
+            # try to read data from the keyboard
+            try:
+                count = self.ukbd.read(self.kbd_endpoint_address, buf, self._max_wait_time)
+            except usb.core.USBTimeoutError:
+                # if there is no data it will raise USBTimeoutError
+                # Nothing to do if there is no data for this keyboard
+                count = -1
+                #return None
+
+            if count > 0:
+                phantom, mods, keys = self.get_keys_pressed(buf)
                 if debug.enabled:
-                    debug('released mod ', rix)
+                    debug('buffer:', buf)
+                    debug('queue before:', self.queue)
+                    debug('reported phantom:', phantom)
+                    debug('reported mods:', mods)
+                    debug('reported keys:', keys)
+                    debug('known pressed mods:', self.pressed_mods_known)
+                    debug('known pressed keys:', self.pressed_keys_known)
+                    debug('')
 
-            for mix in mods:
-                if not mix in self.pressed_mods_known:
-                    self.pressed_mods_known.append(mix)
-                    self.queue.append(KeypadEvent(mix, True))
 
-            for kix in keys:
-                if not kix in self.pressed_keys_known:
-                    self.pressed_keys_known.append(kix)
-                    self.queue.append(KeypadEvent(kix, True))
+                released_keys = []
+                released_mods = []
+                for pix in self.pressed_mods_known:
+                    if not pix in mods:
+                        released_mods.append(pix)
 
-            if debug.enabled:
-                debug('report processed')
-                debug('queue after:', self.queue)
-                debug('known pressed mods:', self.pressed_mods_known)
-                debug('known pressed keys:', self.pressed_keys_known)
-                debug('')
-                debug('')
+                if not phantom:
+                    for pix in self.pressed_keys_known:
+                        if not pix in keys:
+                            released_keys.append(pix)
 
-            self.phantom = phantom
+                for rix in released_keys:
+                    self.pressed_keys_known.remove(rix)
+                    self.queue.append(KeypadEvent(rix, False))
+                    if debug.enabled:
+                        debug('released key ', rix)
 
-        if self._scan_freq_counter > SCAN_LAP_COUNT:
-            self._scan_freq_counter = 0
-            now = time.monotonic()
-            now_ns = time.monotonic_ns()
-            diff = now - self._last_scan_freq_report
-            diff_ms = (now_ns - self._last_scan_freq_report_ns) / 1000000
-            self._last_scan_freq_report = now
-            self._last_scan_freq_report_ns = now_ns
-            print(f'{now} : {SCAN_LAP_COUNT} scans in {diff} sec = {diff / SCAN_LAP_COUNT} sec/scan')
-            print(f'{now} : {SCAN_LAP_COUNT} scans in {diff_ms} msec = {diff_ms / SCAN_LAP_COUNT} msec/scan')
+                for rix in released_mods:
+                    self.pressed_mods_known.remove(rix)
+                    self.queue.append(KeypadEvent(rix, False))
+                    if debug.enabled:
+                        debug('released mod ', rix)
 
-        return e  # No changes
+                for mix in mods:
+                    if not mix in self.pressed_mods_known:
+                        self.pressed_mods_known.append(mix)
+                        self.queue.append(KeypadEvent(mix, True))
+
+                for kix in keys:
+                    if not kix in self.pressed_keys_known:
+                        self.pressed_keys_known.append(kix)
+                        self.queue.append(KeypadEvent(kix, True))
+
+                if debug.enabled:
+                    debug('report processed')
+                    debug('queue after:', self.queue)
+                    debug('known pressed mods:', self.pressed_mods_known)
+                    debug('known pressed keys:', self.pressed_keys_known)
+                    debug('')
+                    debug('')
+
+                self.phantom = phantom
+
+            if self._scan_freq_counter > SCAN_LAP_COUNT:
+                self._scan_freq_counter = 0
+                now = time.monotonic()
+                now_ns = time.monotonic_ns()
+                diff = now - self._last_scan_freq_report
+                diff_ms = (now_ns - self._last_scan_freq_report_ns) / 1000000
+                self._last_scan_freq_report = now
+                self._last_scan_freq_report_ns = now_ns
+                print(f'{now} : {SCAN_LAP_COUNT} scans in {diff} sec = {diff / SCAN_LAP_COUNT} sec/scan')
+                print(f'{now} : {SCAN_LAP_COUNT} scans in {diff_ms} msec = {diff_ms / SCAN_LAP_COUNT} msec/scan')
+
+        except BaseException as error:
+            print('Unexpected error in scanner')
+            print('{}'.format(error))
+
+        return e
 
     @property
     def key_count(self):
