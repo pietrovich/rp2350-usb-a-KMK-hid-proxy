@@ -7,6 +7,6 @@ bootcfg(
     autoreload=False,
     midi=False,
     mouse=True,
-    storage=False,
+    storage=True,
     usb_id={'manufacturer': 'KMK Keyboards', 'product': 'Usb-keyboard-adapter (RP2350)'},
 )

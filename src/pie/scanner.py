@@ -21,9 +21,12 @@ _right_shift = 1 << 5
 _right_alt = 1 << 6
 _right_gui = 1 << 7
 
+SCAN_LAP_COUNT = 10000
+
 class UKbdScanner(Scanner):
     def __init__(self, usb_keyboard:Device, kbd_endpoint_address:int):
         self.ukbd = usb_keyboard
+        self._max_wait_time = 20
         self.kbd_endpoint_address = kbd_endpoint_address
         self.last_modifiers = 0
         self._prev_message = array.array("b", [0] * 8)
@@ -34,20 +37,34 @@ class UKbdScanner(Scanner):
         self.pressed_mods_known = []
         self.queue = []
         self.phantom = False
+        self._last_scan_freq_report = 0
+        self._last_scan_freq_report_ns = 0
+        self._scan_freq_counter = 0
 
         # # Track previous state for change detection
         # self._prev_state = [True] * self._key_count  # True = not pressed (active low)
 
 
     def scan_for_changes(self):
+        e = None
+        if len(self.queue) > 0:
+            e = self.queue.pop()
+        if not e is None:
+            if debug.enabled:
+                debug('sending', e)
+                debug('queue after sent key:', len(self.queue), self.queue)
+            return e
+
         if self.ukbd is None:
             return None
+
+        self._scan_freq_counter += 1
 
         count = 0
         buf = array.array("b", [0] * 8)
         # try to read data from the keyboard
         try:
-            count = self.ukbd.read(self.kbd_endpoint_address, buf, 5)
+            count = self.ukbd.read(self.kbd_endpoint_address, buf, self._max_wait_time)
         except usb.core.USBTimeoutError:
             # if there is no data it will raise USBTimeoutError
             # Nothing to do if there is no data for this keyboard
@@ -109,12 +126,16 @@ class UKbdScanner(Scanner):
 
             self.phantom = phantom
 
-        e = None
-        if len(self.queue) > 0:
-            e = self.queue.pop()
-            if debug.enabled:
-                debug('sending', e)
-                debug('queue after sent key:', len(self.queue), self.queue)
+        if self._scan_freq_counter > SCAN_LAP_COUNT:
+            self._scan_freq_counter = 0
+            now = time.monotonic()
+            now_ns = time.monotonic_ns()
+            diff = now - self._last_scan_freq_report
+            diff_ms = (now_ns - self._last_scan_freq_report_ns) / 1000000
+            self._last_scan_freq_report = now
+            self._last_scan_freq_report_ns = now_ns
+            print(f'{now} : {SCAN_LAP_COUNT} scans in {diff} sec = {diff / SCAN_LAP_COUNT} sec/scan')
+            print(f'{now} : {SCAN_LAP_COUNT} scans in {diff_ms} msec = {diff_ms / SCAN_LAP_COUNT} msec/scan')
 
         return e  # No changes
 

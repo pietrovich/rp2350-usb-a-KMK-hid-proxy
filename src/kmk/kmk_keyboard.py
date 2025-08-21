@@ -87,6 +87,7 @@ class KMKKeyboard:
         self._hid_helper.create_report(self.keys_pressed)
         try:
             self._hid_helper.send()
+            print('sent hid-report. keys_pressed=', self.keys_pressed)
         except Exception as err:
             debug_error(self._hid_helper, 'send', err)
 
@@ -195,6 +196,7 @@ class KMKKeyboard:
             try:
                 key = module.process_key(self, key, is_pressed, int_coord)
                 if key is None:
+                    #print(f'drop key pre-processing {key}, {is_pressed}, {int_coord}')
                     break
             except Exception as err:
                 debug_error(module, 'process_key', err)
@@ -202,6 +204,7 @@ class KMKKeyboard:
         if int_coord is not None:
             if is_pressed:
                 self._coordkeys_pressed[int_coord] = key
+                #print(f'add key to pressed {self._coordkeys_pressed}')
 
             if debug.enabled:
                 debug('coordkeys_pressed=', self._coordkeys_pressed)

@@ -24,7 +24,7 @@ from pie.keymap import ansi104keys
 from pie.keyboard import UsbAnsiKeyboard
 from kmk.keys import KC
 from kmk.modules.layers import Layers
-from kmk.modules.combos import Combos, Combo, Chord, Sequence
+from kmk.modules.combos import Combos, Sequence, Chord
 from kmk.modules.macros import Macros, Press, Release, Tap, Delay
 from kmk.modules.tapdance import TapDance
 from kmk.modules.mouse_jiggler import MouseJiggler
@@ -35,7 +35,9 @@ usb_host.Port(board.USB_HOST_DATA_PLUS, board.USB_HOST_DATA_MINUS)
 sys.path.insert(0, f'./kmk')
 
 while not UsbAnsiKeyboard.is_ready():
+    print('-')
     time.sleep(0.1)
+
 
 pKbd = UsbAnsiKeyboard(board.USB_HOST_DATA_PLUS, board.USB_HOST_DATA_MINUS)
 pKbd.modules.append(Layers())
@@ -60,6 +62,7 @@ _______ = KC.NO
 MO1 = KC.MO(1)
 LT1 = KC.LT(1, KC.LEADER)
 
+M_TYPE_REWIRED_MODULE = KC.MACRO('/**', Tap(KC.ENTER), '@type {RewiredModule<>}', Tap(KC.LEFT), Tap(KC.LEFT))
 M_FUNCTION = KC.MACRO("function () {}", Tap(KC.LEFT), Tap(KC.ENTER))
 M_EXPORT_ASYNC_FUNCTION = KC.MACRO("export async function ")
 M_ECHO = KC.MACRO("console.log();", Tap(KC.LEFT), Tap(KC.LEFT))
@@ -121,15 +124,16 @@ M1RIGHT = _cas(KC.RBRC)
 
 combos.combos = [
     Sequence((KC.LEADER, KC.A), KC.LCTL(KC.A)),  # select All
-    Chord((KC.K, KC.L), KC.LEFT, per_key_timeout=True, fast_reset=False, timeout=100),
+    # Chord((KC.K, KC.L), KC.LEFT, per_key_timeout=True, fast_reset=False, timeout=100),
 
     # Combo((KC.I, KC.O), KC.UP),
-    Sequence((KC.LEADER, KC.Q, KC.D), M_DESCRIBE, per_key_timeout=True, fast_reset=True, timeout=1000),
-    Sequence((KC.LEADER, KC.F), M_FUNCTION, per_key_timeout=True, fast_reset=True, timeout=1000),
-    Sequence((KC.LEADER, KC.R), M_RETURN, per_key_timeout=True, fast_reset=True, timeout=1000),
-    Sequence((KC.LEADER, KC.E), M_ECHO, per_key_timeout=True, fast_reset=True, timeout=1000),
-    Sequence((KC.LEADER, KC.E, KC.A, KC.F), M_EXPORT_ASYNC_FUNCTION, per_key_timeout=True, fast_reset=True, timeout=1000),
-    Sequence((KC.LEADER, KC.MINS, KC.S), M_REWIRE_SET, per_key_timeout=True, fast_reset=True, timeout=1000),
+    Sequence((KC.LEADER, KC.Q, KC.D), M_DESCRIBE, per_key_timeout=True, fast_reset=True, timeout=500),
+    Sequence((KC.LEADER, KC.F), M_FUNCTION, per_key_timeout=True, fast_reset=True, timeout=500),
+    Sequence((KC.LEADER, KC.R), M_RETURN, per_key_timeout=True, fast_reset=True, timeout=500),
+    Sequence((KC.LEADER, KC.E), M_ECHO, per_key_timeout=True, fast_reset=True, timeout=500),
+    Sequence((KC.LEADER, KC.E, KC.A, KC.F), M_EXPORT_ASYNC_FUNCTION, per_key_timeout=True, fast_reset=True, timeout=500),
+    Sequence((KC.LEADER, KC.MINS, KC.S), M_REWIRE_SET, per_key_timeout=True, fast_reset=True, timeout=500),
+    Sequence((KC.LEADER, KC.T, KC.R, KC.M), M_TYPE_REWIRED_MODULE, per_key_timeout=True, fast_reset=True, timeout=500),
 
     # Chord((KC.LALT, KC.LSFT, KC.F), M_FUNCTION, per_key_timeout=True, fast_reset=False, timeout=500),
     # Chord((KC.LALT, KC.LSFT, KC.E), M_ECHO, per_key_timeout=True, fast_reset=False, timeout=500),
