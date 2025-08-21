@@ -10,7 +10,7 @@ from kmk.utils import Debug
 from .ansi104 import qwerty
 
 debug = Debug('usb.scanner')
-Debug.enabled = False
+debug.enabled = True
 
 _left_ctrl = 1
 _left_shift = 1 << 1
@@ -40,12 +40,18 @@ class UKbdScanner(Scanner):
         self._last_scan_freq_report = 0
         self._last_scan_freq_report_ns = 0
         self._scan_freq_counter = 0
+        self.scan_counter = 0
 
         # # Track previous state for change detection
         # self._prev_state = [True] * self._key_count  # True = not pressed (active low)
 
 
     def scan_for_changes(self):
+        self.scan_counter += 1
+        if self.scan_counter % 50 == 0:
+            print('.' * 50)
+
+
         e = None
         if len(self.queue) > 0:
             e = self.queue.pop()
@@ -123,6 +129,7 @@ class UKbdScanner(Scanner):
                 debug('known pressed mods:', self.pressed_mods_known)
                 debug('known pressed keys:', self.pressed_keys_known)
                 debug('')
+                debug('')
 
             self.phantom = phantom
 
@@ -190,6 +197,6 @@ class UKbdScanner(Scanner):
             if key_index > -1:
                 keys.append(key_index)
             else:
-                debug(f'unknown key pressed: 0x{key:02X}')
+                debug(f'\n\n\nunknown key pressed: 0x{key:02X}\n\n\n')
 
         return phantom, mods, keys

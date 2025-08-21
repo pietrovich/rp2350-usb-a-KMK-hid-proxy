@@ -28,7 +28,7 @@ from kmk.modules.combos import Combos, Sequence, Chord
 from kmk.modules.macros import Macros, Press, Release, Tap, Delay
 from kmk.modules.tapdance import TapDance
 from kmk.modules.mouse_jiggler import MouseJiggler
-Debug.enabled = False
+# Debug.enabled = False
 
 import usb_host
 usb_host.Port(board.USB_HOST_DATA_PLUS, board.USB_HOST_DATA_MINUS)
