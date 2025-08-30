@@ -11,6 +11,7 @@ import neopixel
 from kmk.kmk_keyboard import KMKKeyboard
 
 from .scanner import UKbdScanner
+from .display import Display
 from .keymap import ansi104keys_stub, ansi104coord
 from .lock_status import PrintLockStatus
 
@@ -22,6 +23,11 @@ debug.enabled = False
 class UsbAnsiKeyboard(KMKKeyboard):
     def __init__(self, pin_data_plus, pin_data_minus):
         super().__init__()
+        '''
+        '''
+        self._display: Display|None = None
+        self._lock_status_observer = None
+
         self.init()
 
     def init(self):
@@ -30,8 +36,16 @@ class UsbAnsiKeyboard(KMKKeyboard):
 
             self.keymap = ansi104keys_stub
             self.matrix = UKbdScanner(device, address)
-            self.extensions.append(PrintLockStatus(device, address))
             print('upstream keyboard detected, UsbAnsiKeyboard proxy is ready for duty')
+
+            display = Display()
+            if display.is_ready():
+                self._display = display
+                self.extensions.append(display)
+
+            self._lock_status_observer = PrintLockStatus(device, address, self._display)
+            self.extensions.append(self._lock_status_observer)
+            self._lock_status_observer.on_status_changed(self.on_status_leds_changed)
         else:
             print('USB Host inactive')
 
@@ -66,3 +80,7 @@ class UsbAnsiKeyboard(KMKKeyboard):
                 ukbd.set_configuration()
 
         return ukbd, kbd_endpoint_address, kbd_interface_index
+
+    def on_status_leds_changed(self, status):
+        if not self._display is None:
+            self._display.set_lock_status(status)

@@ -52,7 +52,7 @@ class UKbdScanner(Scanner):
         e = None
         try:
             self.scan_counter += 1
-            if self.scan_counter % 50 == 0:
+            if self.scan_counter % 500 == 0:
                 print('.' * 50)
 
 
@@ -80,17 +80,17 @@ class UKbdScanner(Scanner):
                 count = -1
                 #return None
 
-            if count > 0:
+            if count >= 0:
                 phantom, mods, keys = self.get_keys_pressed(buf)
-                if debug.enabled:
-                    debug('buffer:', buf)
-                    debug('queue before:', self.queue)
-                    debug('reported phantom:', phantom)
-                    debug('reported mods:', mods)
-                    debug('reported keys:', keys)
-                    debug('known pressed mods:', self.pressed_mods_known)
-                    debug('known pressed keys:', self.pressed_keys_known)
-                    debug('')
+                # if debug.enabled:
+                #     debug('buffer:', buf)
+                #     debug('queue before:', self.queue)
+                #     debug('reported phantom:', phantom)
+                #     debug('reported mods:', mods)
+                #     debug('reported keys:', keys)
+                #     debug('known pressed mods:', self.pressed_mods_known)
+                #     debug('known pressed keys:', self.pressed_keys_known)
+                #     debug('')
 
 
                 released_keys = []
@@ -126,26 +126,25 @@ class UKbdScanner(Scanner):
                         self.pressed_keys_known.append(kix)
                         self.queue.append(KeypadEvent(kix, True))
 
-                if debug.enabled:
-                    debug('report processed')
-                    debug('queue after:', self.queue)
-                    debug('known pressed mods:', self.pressed_mods_known)
-                    debug('known pressed keys:', self.pressed_keys_known)
-                    debug('')
-                    debug('')
-
                 self.phantom = phantom
+                # if debug.enabled:
+                #     debug('report processed')
+                #     debug('queue after:', self.queue)
+                #     debug('known pressed mods:', self.pressed_mods_known)
+                #     debug('known pressed keys:', self.pressed_keys_known)
+                #     debug('')
+                #     debug('')
 
-            if self._scan_freq_counter > SCAN_LAP_COUNT:
-                self._scan_freq_counter = 0
-                now = time.monotonic()
-                now_ns = time.monotonic_ns()
-                diff = now - self._last_scan_freq_report
-                diff_ms = (now_ns - self._last_scan_freq_report_ns) / 1000000
-                self._last_scan_freq_report = now
-                self._last_scan_freq_report_ns = now_ns
-                print(f'{now} : {SCAN_LAP_COUNT} scans in {diff} sec = {diff / SCAN_LAP_COUNT} sec/scan')
-                print(f'{now} : {SCAN_LAP_COUNT} scans in {diff_ms} msec = {diff_ms / SCAN_LAP_COUNT} msec/scan')
+            # if self._scan_freq_counter > SCAN_LAP_COUNT:
+            #     self._scan_freq_counter = 0
+            #     now = time.monotonic()
+            #     now_ns = time.monotonic_ns()
+            #     diff = now - self._last_scan_freq_report
+            #     diff_ms = (now_ns - self._last_scan_freq_report_ns) / 1000000
+            #     self._last_scan_freq_report = now
+            #     self._last_scan_freq_report_ns = now_ns
+            #     print(f'{now} : {SCAN_LAP_COUNT} scans in {diff} sec = {diff / SCAN_LAP_COUNT} sec/scan')
+            #     print(f'{now} : {SCAN_LAP_COUNT} scans in {diff_ms} msec = {diff_ms / SCAN_LAP_COUNT} msec/scan')
 
         except BaseException as error:
             if isinstance(error, KeyboardInterrupt):
@@ -155,6 +154,12 @@ class UKbdScanner(Scanner):
             print('Unexpected error in scanner')
             print(error)
             traceback.print_exception(error)
+
+        if len(self.queue) > 0:
+            e = self.queue.pop()
+        if debug.enabled and not e is None:
+            debug('sending', e)
+            debug('queue after sent key:', len(self.queue), self.queue)
 
         return e
 

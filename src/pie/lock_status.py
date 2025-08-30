@@ -4,7 +4,8 @@ import traceback
 from usb.core import Device
 from micropython import const
 
-from kmk.extensions.display import Display, TextEntry
+from .display import Display
+from kmk.extensions.display import TextEntry
 from kmk.utils import Debug
 from kmk.extensions import Extension
 
@@ -18,7 +19,7 @@ _COMPOSE = const(0x08)
 _KANA = const(0x10)
 
 class PrintLockStatus(Extension):
-    def __init__(self, usb_keyboard:Device, kbd_endpoint_address:int):
+    def __init__(self, usb_keyboard:Device, kbd_endpoint_address:int, display: Display|None = None):
         self.report = 0
         self.raw = []
         self.hid = None
@@ -26,15 +27,18 @@ class PrintLockStatus(Extension):
         self.ukbd = usb_keyboard
         self.kbd_endpoint_address = kbd_endpoint_address
         self.keyboard = None
-        self.display = None
+        self._display = display
+        self._status = ' '
+        self._status_update_handlers = []
+        self._status_update_handlers.append(self.notify_upstream)
 
     def __repr__(self):
         return f'ProxyLockStatus(report={self.report}, raw=${self.raw})'
 
     def during_bootup(self, keyboard):
         self.keyboard = keyboard
-        for module in self.keyboard.modules:
-            print(module)
+        # for module in self.keyboard.modules:
+        #     print(module)
 
         for device in usb_hid.devices:
             if device.usage == usb_hid.Device.KEYBOARD.usage:
@@ -70,21 +74,22 @@ class PrintLockStatus(Extension):
         if status == '':
             status = 'x'
 
-        debug('lock status xxx: ', status)
-        debug('self= ', self)
-        debug('keyboard.modules= ', self.keyboard.modules)
-        debug('keyboard.extensions= ', self.keyboard.extensions)
-        # self.notify_upstream()
-        self.update_display(status)
+        if status != self._status:
+            self._status = status
+            debug('lock status xxx: ', status)
+            # debug('self= ', self)
+            # debug('keyboard.modules= ', self.keyboard.modules)
+            # debug('keyboard.extensions= ', self.keyboard.extensions)
+            # self.notify_upstream()
 
     def find_display(self) -> Display|None:
-        if self.display is None:
+        if self._display is None:
             for extension in self.keyboard.extensions:
                 if isinstance(extension, Display):
-                    self.display = extension
+                    self._display = extension
                     break
 
-        return self.display
+        return self._display
 
     def after_hid_send(self, sandbox):
         #print(sandbox)
@@ -97,23 +102,29 @@ class PrintLockStatus(Extension):
 
         if self.report_updated:
             self.set_lock_leds()
-            self.notify_upstream()
+            self.notify_all()
 
-    def update_display(self, status):
-        d = self.find_display()
-        if not d is None:
-            layer = self.keyboard.active_layers[0]
-            print(status)
-            # d.entries[0] = TextEntry(text=status, x=0, y=10, layer=None)
-            d.entries[0].text = status
+    # def update_display(self, status):
+    #     if not self._display is None:
+    #         try:
+    #             self._display.set_lock_status(status)
+    #         except BaseException as e:
+    #             traceback.print_exception(e)
+    def on_status_changed(self, handler):
+        self._status_update_handlers.append(handler)
+
+    def notify_all(self):
+        debug('notify all', self._status_update_handlers)
+
+        for handler in self._status_update_handlers:
             try:
-                d.render(layer)
+                handler(self._status)
             except BaseException as e:
                 traceback.print_exception(e)
+                pass
 
-
-    def notify_upstream(self):
-        print('x')
+    def notify_upstream(self, status):
+        debug('x: ', status)
         return
 
         if self.hid is None:
@@ -139,6 +150,9 @@ class PrintLockStatus(Extension):
 
     def on_powersave_disable(self, sandbox):
         return
+
+    def deinit(self):
+        self._status_update_handlers = []
 
     @property
     def report_updated(self):

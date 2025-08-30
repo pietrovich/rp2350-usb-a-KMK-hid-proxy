@@ -2,53 +2,7 @@ import sys
 import board
 import time
 
-import busio
-import adafruit_ssd1306
-from kmk.extensions.display.ssd1306 import SSD1306
-from kmk.extensions.display import Display, TextEntry, ImageEntry
 
-display = None
-try:
-    i2c = busio.I2C(board.GP27, board.GP26)
-    driver = SSD1306(i2c=i2c)
-    # For all display types
-    display = Display(
-        # Mandatory:
-        display=driver,
-        width=128,
-        height=64,
-        dim_time=10,
-        dim_target=0.2,
-        off_time=1200,
-        brightness=1,
-        # # Optional:
-        # width=128,  # screen size
-        # height=32,  # screen size
-        # flip=False,  # flips your display content
-        # flip_left=False,  # flips your display content on left side split
-        # flip_right=False,  # flips your display content on right side split
-        # brightness=0.8,  # initial screen brightness level
-        # brightness_step=0.1,  # used for brightness increase/decrease keycodes
-        # dim_time=20,  # time in seconds to reduce screen brightness
-        # dim_target=0.1,  # set level for brightness decrease
-        # off_time=60,  # time in seconds to turn off screen
-        # powersave_dim_time=10,  # time in seconds to reduce screen brightness
-        # powersave_dim_target=0.1,  # set level for brightness decrease
-        # powersave_off_time=30,  # time in seconds to turn off screen
-        entries = [
-            TextEntry(text='. . . .', x=0, y=10), # lock status placeholder
-            TextEntry(text="Layer:", x=0, y=0),
-            TextEntry(text="0", x=40, y=0, layer=0),
-            TextEntry(text="1", x=40, y=0, layer=1),
-            TextEntry(text="2", x=40, y=0, layer=2),
-            TextEntry(text="3", x=40, y=0, layer=3),
-        ]
-    )
-    #
-    # display.pixel(127, 31, 1)
-    # display.show()
-except Exception as e:
-    print('OLED initialization error ', e, type(e))
 
 # from kmk.kmk_keyboard import KMKKeyboard
 # from kmk.scanners import DiodeOrientation
@@ -69,6 +23,7 @@ except Exception as e:
 from kmk.utils import Debug
 from pie.keymap import ansi104keys
 from pie.keyboard import UsbAnsiKeyboard
+from pie.display import Display
 from kmk.keys import KC
 from kmk.modules.layers import Layers
 from kmk.modules.combos import Combos, Sequence, Chord
@@ -87,9 +42,6 @@ while not UsbAnsiKeyboard.is_ready():
 
 pKbd = UsbAnsiKeyboard(board.USB_HOST_DATA_PLUS, board.USB_HOST_DATA_MINUS)
 pKbd.modules.append(Layers())
-
-if not display is None:
-    pKbd.extensions.append(display)
 
 combos = Combos()
 pKbd.modules.append(combos)
