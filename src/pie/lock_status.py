@@ -3,11 +3,13 @@ import usb_hid
 import traceback
 from usb.core import Device
 from micropython import const
+
+from kmk.extensions.display import Display, TextEntry
 from kmk.utils import Debug
 from kmk.extensions import Extension
 
 debug = Debug('pie.led.status')
-debug.enabled = False
+debug.enabled = True
 
 _NUMLOCK = const(0x01)
 _CAPSLOCK = const(0x02)
@@ -23,21 +25,29 @@ class PrintLockStatus(Extension):
         self._report_updated = False
         self.ukbd = usb_keyboard
         self.kbd_endpoint_address = kbd_endpoint_address
+        self.keyboard = None
+        self.display = None
 
     def __repr__(self):
         return f'ProxyLockStatus(report={self.report}, raw=${self.raw})'
 
-    def during_bootup(self, sandbox):
+    def during_bootup(self, keyboard):
+        self.keyboard = keyboard
+        for module in self.keyboard.modules:
+            print(module)
+
         for device in usb_hid.devices:
             if device.usage == usb_hid.Device.KEYBOARD.usage:
                 self.hid = device
         if self.hid is None:
             raise RuntimeError
 
+
+
     def before_matrix_scan(self, sandbox):
         return
 
-    def after_matrix_scan(self, sandbox):
+    def after_matrix_scan(self, keyboard):
         return
 
     def before_hid_send(self, sandbox):
@@ -57,10 +67,27 @@ class PrintLockStatus(Extension):
             status += 'S '
         # else:
         #     status += '  '
+        if status == '':
+            status = 'x'
 
-        debug('lock status: ', status)
+        debug('lock status xxx: ', status)
+        debug('self= ', self)
+        debug('keyboard.modules= ', self.keyboard.modules)
+        debug('keyboard.extensions= ', self.keyboard.extensions)
+        # self.notify_upstream()
+        self.update_display(status)
+
+    def find_display(self) -> Display|None:
+        if self.display is None:
+            for extension in self.keyboard.extensions:
+                if isinstance(extension, Display):
+                    self.display = extension
+                    break
+
+        return self.display
 
     def after_hid_send(self, sandbox):
+        #print(sandbox)
         self.raw = self.hid.get_last_received_report()
         if self.raw is None:
             self._report_updated = False
@@ -72,20 +99,40 @@ class PrintLockStatus(Extension):
             self.set_lock_leds()
             self.notify_upstream()
 
+    def update_display(self, status):
+        d = self.find_display()
+        if not d is None:
+            layer = self.keyboard.active_layers[0]
+            print(status)
+            # d.entries[0] = TextEntry(text=status, x=0, y=10, layer=None)
+            d.entries[0].text = status
+            try:
+                d.render(layer)
+            except BaseException as e:
+                traceback.print_exception(e)
+
+
     def notify_upstream(self):
-        pass
-        # try:
-        #     tmp = array.array("b", [0x1F])
-        #     debug('last received report ', self.raw, tmp)
-        #     debug('self.kbd_endpoint_address ', self.kbd_endpoint_address)
-        #     debug('self.ukbd ', self.ukbd)
-        #     debug('self.ukbd ', str(self.ukbd))
-        #     # print(self.ukbd.)
-        #     count = self.ukbd.write(self.kbd_endpoint_address, array.array("b", [0x1F]), 10000)
-        #      # count = self.ukbd.ctrl_transfer(self.kbd_endpoint_address, array.array("b", [0x05, 0x08, ]), 10000)
-        # except Exception as x:
-        #     print('lock status update error: ')
-        #     traceback.print_exception(x)
+        print('x')
+        return
+
+        if self.hid is None:
+            print('no upstream keyboard detected')
+            return
+        # pass
+        try:
+            self.ukbd.ctrl_transfer(0b00100001, 0x09, 0x0200, 0, array.array("b", [0x03]), 50)
+
+            # tmp = array.array("b", [0x1F])
+            # debug('self.kbd_endpoint_address ', self.kbd_endpoint_address)
+            # debug('self.ukbd ', self.ukbd)
+            # debug('self.ukbd ', str(self.ukbd))
+            # # print(self.ukbd.)
+            # count = self.ukbd.write(self.kbd_endpoint_address, array.array("b", [0x1F]), 10000)
+             # count = self.ukbd.ctrl_transfer(self.kbd_endpoint_address, array.array("b", [0x05, 0x08, ]), 10000)
+        except Exception as x:
+            print('lock status update error: ')
+            traceback.print_exception(x)
 
     def on_powersave_enable(self, sandbox):
         return

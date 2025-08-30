@@ -1,6 +1,8 @@
 import array
+import sys
 import time
 import usb
+import traceback
 
 from keypad import Event as KeypadEvent
 from kmk.scanners import Scanner
@@ -26,7 +28,7 @@ SCAN_LAP_COUNT = 10000
 class UKbdScanner(Scanner):
     def __init__(self, usb_keyboard:Device, kbd_endpoint_address:int):
         self.ukbd = usb_keyboard
-        self._max_wait_time = 20
+        self._max_wait_time = 5
         self.kbd_endpoint_address = kbd_endpoint_address
         self.last_modifiers = 0
         self._prev_message = array.array("b", [0] * 8)
@@ -146,8 +148,13 @@ class UKbdScanner(Scanner):
                 print(f'{now} : {SCAN_LAP_COUNT} scans in {diff_ms} msec = {diff_ms / SCAN_LAP_COUNT} msec/scan')
 
         except BaseException as error:
+            if isinstance(error, KeyboardInterrupt):
+                print('Interrupted. Aborting')
+                sys.exit()
+
             print('Unexpected error in scanner')
-            print('{}'.format(error))
+            print(error)
+            traceback.print_exception(error)
 
         return e
 

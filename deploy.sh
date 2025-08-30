@@ -11,7 +11,8 @@ fi
 #so we have to either encode uid with base64 or trim CRLF to be safe and sound
 #board_uid="$(cat "$marker" | grep UID | cut -d ':' -f 2 -n | base64)"
 board_uid="$(cat "$marker" | grep UID | cut -d ':' -f 2 -n | sed 's/\r/\n/g')"
-if [ "$board_uid" != "FFAB29BA7874302A" ]; then
+#if [ "$board_uid" != "FFAB29BA7874302A" ]; then
+if [ "$board_uid" != "BABAE57E0BF0D289" ]; then
   echo "Wrong board!"
   echo "bui: $board_uid doesn't match expectations"
   exit 1;
