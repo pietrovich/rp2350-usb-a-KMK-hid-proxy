@@ -27,6 +27,7 @@ class UsbAnsiKeyboard(KMKKeyboard):
         '''
         self._display: Display|None = None
         self._lock_status_observer = None
+        self._scanner = None
 
         self.init()
 
@@ -35,7 +36,9 @@ class UsbAnsiKeyboard(KMKKeyboard):
             device, address, index = self.find_upstream_keyboard()
 
             self.keymap = ansi104keys_stub
-            self.matrix = UKbdScanner(device, address)
+            self._scanner = UKbdScanner(device, address)
+            self.matrix = self._scanner
+            self.matrix.on_change(self.on_matrix_change)
             print('upstream keyboard detected, UsbAnsiKeyboard proxy is ready for duty')
 
             display = Display()
@@ -84,3 +87,7 @@ class UsbAnsiKeyboard(KMKKeyboard):
     def on_status_leds_changed(self, status):
         if not self._display is None:
             self._display.set_lock_status(status)
+
+    def on_matrix_change(self):
+        self._display.set_counters(self._scanner.pressed_keys_count, self._scanner.released_keys_count)
+        self._display.set_mods(self._scanner.mods, self._scanner.mod_str)

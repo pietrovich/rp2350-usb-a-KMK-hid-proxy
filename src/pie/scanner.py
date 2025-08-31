@@ -43,12 +43,18 @@ class UKbdScanner(Scanner):
         self._last_scan_freq_report_ns = 0
         self._scan_freq_counter = 0
         self.scan_counter = 0
+        self._pressed_keys_count = 0
+        self._released_keys_count = 0
+        self._on_change_handlers = []
+        self._mods = 0
+        self._mods_str = ' '
 
         # # Track previous state for change detection
         # self._prev_state = [True] * self._key_count  # True = not pressed (active low)
 
 
     def scan_for_changes(self):
+        changes = False
         e = None
         try:
             self.scan_counter += 1
@@ -105,12 +111,16 @@ class UKbdScanner(Scanner):
                             released_keys.append(pix)
 
                 for rix in released_keys:
+                    changes = True
+                    self._released_keys_count += 1
                     self.pressed_keys_known.remove(rix)
                     self.queue.append(KeypadEvent(rix, False))
                     if debug.enabled:
                         debug('released key ', rix)
 
                 for rix in released_mods:
+                    changes = True
+                    self._released_keys_count += 1
                     self.pressed_mods_known.remove(rix)
                     self.queue.append(KeypadEvent(rix, False))
                     if debug.enabled:
@@ -118,11 +128,15 @@ class UKbdScanner(Scanner):
 
                 for mix in mods:
                     if not mix in self.pressed_mods_known:
+                        changes = True
+                        self._pressed_keys_count += 1
                         self.pressed_mods_known.append(mix)
                         self.queue.append(KeypadEvent(mix, True))
 
                 for kix in keys:
                     if not kix in self.pressed_keys_known:
+                        changes = True
+                        self._pressed_keys_count += 1
                         self.pressed_keys_known.append(kix)
                         self.queue.append(KeypadEvent(kix, True))
 
@@ -155,6 +169,9 @@ class UKbdScanner(Scanner):
             print(error)
             traceback.print_exception(error)
 
+        if changes:
+            self.notify_changes()
+
         if len(self.queue) > 0:
             e = self.queue.pop()
         if debug.enabled and not e is None:
@@ -163,9 +180,36 @@ class UKbdScanner(Scanner):
 
         return e
 
+    def on_change(self, handler):
+        self._on_change_handlers.append(handler)
+
+    def notify_changes(self):
+        for handler in self._on_change_handlers:
+            try:
+                handler()
+            except BaseException as e:
+                traceback.print_exception(e)
+                pass
+
     @property
     def key_count(self):
         return self._key_count
+
+    @property
+    def pressed_keys_count(self):
+        return self._pressed_keys_count
+
+    @property
+    def released_keys_count(self):
+        return self._released_keys_count
+
+    @property
+    def mod_str(self):
+        return self._mods_str
+
+    @property
+    def mods(self):
+        return self._mods
 
     @staticmethod
     def index_of(list_like, elem):
@@ -180,24 +224,36 @@ class UKbdScanner(Scanner):
         keys = []
 
         modifiers = report[0]
+        self._mods = modifiers
         if modifiers != 0:
+            self._mods_str = ''
             # debug(f'modifiers 0b{modifiers:08b}')
             if modifiers & _left_ctrl == _left_ctrl:
                 mods.append(self.index_of(qwerty, 0xE0))
+                self._mods_str += 'C'
             if modifiers & _left_shift == _left_shift:
+                self._mods_str += 'S'
                 mods.append(self.index_of(qwerty, 0xE1))
             if modifiers & _left_alt == _left_alt:
+                self._mods_str += 'A'
                 mods.append(self.index_of(qwerty, 0xE2))
             if modifiers & _left_gui == _left_gui:
+                self._mods_str += 'G'
                 mods.append(self.index_of(qwerty, 0xE3))
             if modifiers & _right_ctrl == _right_ctrl:
+                self._mods_str += 'c'
                 mods.append(self.index_of(qwerty, 0xE4))
             if modifiers & _right_shift == _right_shift:
+                self._mods_str += 's'
                 mods.append(self.index_of(qwerty, 0xE5))
             if modifiers & _right_alt == _right_alt:
+                self._mods_str += 'a'
                 mods.append(self.index_of(qwerty, 0xE6))
             if modifiers & _right_gui == _right_gui:
+                self._mods_str += 'g'
                 mods.append(self.index_of(qwerty, 0xE7))
+        else:
+            self._mods_str = ' '
 
         for i in range(2, 8):
             key = report[i]

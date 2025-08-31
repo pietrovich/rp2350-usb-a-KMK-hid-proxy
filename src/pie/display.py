@@ -5,10 +5,19 @@ import time
 from kmk.extensions.display.ssd1306 import SSD1306
 from kmk.extensions.display import Display as KmkDisplay, TextEntry
 from kmk.utils import Debug
-
+# from enum import Enum
+from supervisor import ticks_ms
 
 debug = Debug('pie.display')
 debug.enabled = True
+
+class Positions:
+    lock_status = 0
+    uptime = 1
+    keys_pressed = 2
+    keys_released = 3
+    modifiers = 4
+
 
 class Display(KmkDisplay):
     def __init__(self):
@@ -16,6 +25,10 @@ class Display(KmkDisplay):
         self._sandbox = None
         self._lastRender = 0
         self._lock_status = '...'
+        self._keys_pressed = 0
+        self._keys_released = 0
+        self._mods = 0
+        self._mod_str = ' '
         try:
             i2c = busio.I2C(board.GP27, board.GP26)
             driver = SSD1306(i2c=i2c)
@@ -31,7 +44,10 @@ class Display(KmkDisplay):
                 brightness=0.5,
                 entries=[
                     TextEntry(text='. . . .', x=0, y=10),  # lock status placeholder
-                    TextEntry(text='z', x=0, y=50),
+                    TextEntry(text='z', x=0, y=54),
+                    TextEntry(text='0', x=128, y=43, x_anchor='R'),
+                    TextEntry(text='0', x=128, y=54, x_anchor='R'),
+                    TextEntry(text=' ', x=128, y=0, x_anchor='R'),
                     TextEntry(text="Layer:", x=0, y=0),
                     TextEntry(text="0", x=40, y=0, layer=0),
                     TextEntry(text="1", x=40, y=0, layer=1),
@@ -60,9 +76,13 @@ class Display(KmkDisplay):
 
         if now - self._lastRender > 0.2:
             self._lastRender = now
+            self.timer_start = ticks_ms()
             try:
-                self.entries[0].text = str(self._lock_status)
-                self.entries[1].text = str(now)
+                self.entries[Positions.lock_status].text = str(self._lock_status)
+                self.entries[Positions.uptime].text = str(now)
+                self.entries[Positions.keys_pressed].text = str(self._keys_pressed)
+                self.entries[Positions.keys_released].text = str(self._keys_released)
+                self.entries[Positions.modifiers].text = str(self._mod_str)
                 super().render(layer)
             except BaseException as e:
                 traceback.print_exception(e)
@@ -79,3 +99,11 @@ class Display(KmkDisplay):
 
     def set_lock_status(self, status):
         self._lock_status = status
+
+    def set_counters(self, pressed, released):
+        self._keys_pressed = pressed
+        self._keys_released = released
+
+    def set_mods(self, mods, mod_str):
+        self._mods = mods
+        self._mod_str = mod_str

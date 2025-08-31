@@ -72,7 +72,7 @@ class PrintLockStatus(Extension):
         # else:
         #     status += '  '
         if status == '':
-            status = 'x'
+            status = ' '
 
         if status != self._status:
             self._status = status
