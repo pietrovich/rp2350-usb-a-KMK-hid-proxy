@@ -87,7 +87,6 @@ class KMKKeyboard:
         self._hid_helper.create_report(self.keys_pressed)
         try:
             self._hid_helper.send()
-            print('sent hid-report. keys_pressed=', self.keys_pressed)
         except Exception as err:
             debug_error(self._hid_helper, 'send', err)
 

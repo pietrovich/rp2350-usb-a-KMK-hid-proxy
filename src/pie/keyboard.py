@@ -14,6 +14,7 @@ from .scanner import UKbdScanner
 from .display import Display
 from .keymap import ansi104keys_stub, ansi104coord
 from .lock_status import PrintLockStatus
+from .scroll_jiggler import ScrollJiggler
 
 from kmk.utils import Debug
 
@@ -28,6 +29,7 @@ class UsbAnsiKeyboard(KMKKeyboard):
         self._display: Display|None = None
         self._lock_status_observer = None
         self._scanner = None
+        self._jiggler = None
 
         self.init()
 
@@ -49,6 +51,11 @@ class UsbAnsiKeyboard(KMKKeyboard):
             self._lock_status_observer = PrintLockStatus(device, address, self._display)
             self.extensions.append(self._lock_status_observer)
             self._lock_status_observer.on_status_changed(self.on_status_leds_changed)
+
+            self._jiggler = ScrollJiggler()
+            self.modules.append(self._jiggler)
+            self._jiggler.on_status_changed(self.on_jiggler_status_changed)
+            self._jiggler.enable()
         else:
             print('USB Host inactive')
 
@@ -88,6 +95,14 @@ class UsbAnsiKeyboard(KMKKeyboard):
         if not self._display is None:
             self._display.set_lock_status(status)
 
+    def on_jiggler_status_changed(self, status):
+        if not self._display is None:
+            self._display.set_jiggler_status(status)
+
     def on_matrix_change(self):
         self._display.set_counters(self._scanner.pressed_keys_count, self._scanner.released_keys_count)
         self._display.set_mods(self._scanner.mods, self._scanner.mod_str)
+
+    @property
+    def jiggler(self):
+        return self._jiggler

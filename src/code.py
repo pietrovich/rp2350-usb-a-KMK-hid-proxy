@@ -1,40 +1,19 @@
 import sys
 import board
 import time
+import usb_host
+
+sys.path.insert(0, f'./kmk')
+usb_host.Port(board.USB_HOST_DATA_PLUS, board.USB_HOST_DATA_MINUS)
 
 
-
-# from kmk.kmk_keyboard import KMKKeyboard
-# from kmk.scanners import DiodeOrientation
-# from kmk.keys import KC
-#
-# pKbd = KMKKeyboard()
-# pKbd.col_pins = (board.GP7, board.GP8)
-# pKbd.row_pins = (board.GP9, board.GP10)
-# pKbd.diode_orientation = DiodeOrientation.COL2ROW
-#
-# pKbd.keymap = [
-#     [KC.A, KC.A, KC.NUMLOCK, KC.NUMLOCK],
-# ]
-#
-# if __name__ == '__main__':
-#     pKbd.go()
-
-from kmk.utils import Debug
-from pie.keymap import ansi104keys
 from pie.keyboard import UsbAnsiKeyboard
-from pie.display import Display
 from kmk.keys import KC
 from kmk.modules.layers import Layers
 from kmk.modules.combos import Combos, Sequence, Chord
 from kmk.modules.macros import Macros, UnicodeModeIBus, Press, Release, Tap, Delay
 from kmk.modules.tapdance import TapDance
 from kmk.modules.mouse_jiggler import MouseJiggler
-# Debug.enabled = False
-
-import usb_host
-usb_host.Port(board.USB_HOST_DATA_PLUS, board.USB_HOST_DATA_MINUS)
-sys.path.insert(0, f'./kmk')
 
 while not UsbAnsiKeyboard.is_ready():
     print('-')
@@ -48,7 +27,7 @@ pKbd.modules.append(combos)
 
 macros = Macros(UnicodeModeIBus, 2)
 pKbd.modules.append(macros)
-
+#
 tapdance = TapDance()
 tapdance.tap_time = 750
 pKbd.modules.append(tapdance)
@@ -102,6 +81,11 @@ M_MOCHA_IT = KC.MACRO(
     Delay(200),
     Tap(KC.TAB)
 )
+
+def toggle_scroll_jiggler(keyboard:UsbAnsiKeyboard):
+    keyboard.jiggler.toggle()
+
+M1_SJT = KC.MACRO(toggle_scroll_jiggler)
 def _cs(key):
     return KC.MACRO(
         Press(KC.LCTL),
@@ -179,8 +163,6 @@ combos.combos = [
     # Chord((KC.LALT, KC.LGUI), KC.MO(1), per_key_timeout=False, fast_reset=True, timeout=80),
 ]
 
-kc_remount = 'x'
-
 pKbd.keymap = [
     [
         KC.ESC,     _______,    KC.F1,      KC.F2,      KC.F3,      KC.F4,      KC.F5,      KC.F6,      KC.F7,      KC.F8,      KC.F9,      KC.F10,     KC.F11,     KC.F12,     KC.PSCR,    KC.SLCK,    KC.BRK,     _______,    _______,        _______,        _______,
@@ -191,7 +173,7 @@ pKbd.keymap = [
         KC.LCTL,    KC.LGUI,    KC.LALT,    KC.SPACE,   _______,    _______,    _______,    _______,    _______,    _______,    KC.RALT,    KC.MO(1),   KC.MO(1),   KC.RCTL,    KC.LEFT,    KC.DOWN,    KC.RIGHT,   KC.KP_0,    _______,        KC.KP_DOT,      _______
     ],
     [
-        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    KC.MJ_START, KC.MJ_STOP, _______,    _______,    _______,    _______,    _______,    _______,    KC.MJ_TOGGLE, _______,   _______,    _______,    _______ ,
+        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    KC.MJ_START, KC.MJ_STOP, _______,    _______,    _______,    _______,    _______,    M1_SJT,     M1_SJT,      _______,   _______,    _______,    _______ ,
         _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,   _______,    _______,    _______ ,
         _______,    _______,    _______,    M1E,        M1R,        _______,    _______,    _______,    _______,     _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     M1KP7,     M1KP8,      M1KP9,      _______ ,
         _______,    M1A,        _______,    _______,    M1F,        _______,    _______,    _______,    _______,     _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     M1KP4,     M1KP5,      M1KP6,      _______ ,
