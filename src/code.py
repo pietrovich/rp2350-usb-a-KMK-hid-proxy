@@ -27,7 +27,7 @@ from pie.display import Display
 from kmk.keys import KC
 from kmk.modules.layers import Layers
 from kmk.modules.combos import Combos, Sequence, Chord
-from kmk.modules.macros import Macros, Press, Release, Tap, Delay
+from kmk.modules.macros import Macros, UnicodeModeIBus, Press, Release, Tap, Delay
 from kmk.modules.tapdance import TapDance
 from kmk.modules.mouse_jiggler import MouseJiggler
 # Debug.enabled = False
@@ -46,7 +46,7 @@ pKbd.modules.append(Layers())
 combos = Combos()
 pKbd.modules.append(combos)
 
-macros = Macros()
+macros = Macros(UnicodeModeIBus, 2)
 pKbd.modules.append(macros)
 
 tapdance = TapDance()
@@ -71,13 +71,35 @@ M_REWIRE_SET = KC.MACRO("__set__();", Tap(KC.LEFT), Tap(KC.LEFT))
 M_RETURN = KC.MACRO("return ;", Tap(KC.LEFT))
 M_DESCRIBE = KC.MACRO(
     Press(KC.LCTL),
-        Tap(KC.J),
+    Tap(KC.J),
     Release(KC.LCTL),
     Delay(400),
     Tap(KC.Q),
     Tap(KC.Q),
     Tap(KC.D),
     Delay(400),
+    Tap(KC.TAB)
+)
+M_LOOP_ARRAY = KC.MACRO(
+    Press(KC.LCTL),
+    Tap(KC.J),
+    Release(KC.LCTL),
+    Delay(200),
+    Tap(KC.Q),
+    Tap(KC.Q),
+    Tap(KC.A),
+    Delay(200),
+    Tap(KC.TAB)
+)
+M_MOCHA_IT = KC.MACRO(
+    Press(KC.LCTL),
+    Tap(KC.J),
+    Release(KC.LCTL),
+    Delay(200),
+    Tap(KC.Q),
+    Tap(KC.Q),
+    Tap(KC.T),
+    Delay(200),
     Tap(KC.TAB)
 )
 def _cs(key):
@@ -129,6 +151,9 @@ combos.combos = [
 
     # Combo((KC.I, KC.O), KC.UP),
     Sequence((KC.LEADER, KC.Q, KC.D), M_DESCRIBE, per_key_timeout=True, fast_reset=True, timeout=500),
+    Sequence((KC.LEADER, KC.Q, KC.Q, KC.D), M_DESCRIBE, per_key_timeout=True, fast_reset=True, timeout=500),
+    Sequence((KC.LEADER, KC.Q, KC.Q, KC.A), M_LOOP_ARRAY, per_key_timeout=True, fast_reset=True, timeout=500),
+    Sequence((KC.LEADER, KC.Q, KC.Q, KC.T), M_MOCHA_IT, per_key_timeout=True, fast_reset=True, timeout=500),
     Sequence((KC.LEADER, KC.F), M_FUNCTION, per_key_timeout=True, fast_reset=True, timeout=500),
     Sequence((KC.LEADER, KC.R), M_RETURN, per_key_timeout=True, fast_reset=True, timeout=500),
     Sequence((KC.LEADER, KC.E), M_ECHO, per_key_timeout=True, fast_reset=True, timeout=500),
@@ -153,6 +178,8 @@ combos.combos = [
     # Chord((KC.LALT, KC.KP_MINUS), _cs(KC.KP_MINUS), per_key_timeout=True, fast_reset=False, timeout=1000),
     # Chord((KC.LALT, KC.LGUI), KC.MO(1), per_key_timeout=False, fast_reset=True, timeout=80),
 ]
+
+kc_remount = 'x'
 
 pKbd.keymap = [
     [

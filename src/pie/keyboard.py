@@ -36,7 +36,7 @@ class UsbAnsiKeyboard(KMKKeyboard):
             device, address, index = self.find_upstream_keyboard()
 
             self.keymap = ansi104keys_stub
-            self._scanner = UKbdScanner(device, address)
+            self._scanner = UKbdScanner(device, address, 10)
             self.matrix = self._scanner
             self.matrix.on_change(self.on_matrix_change)
             print('upstream keyboard detected, UsbAnsiKeyboard proxy is ready for duty')

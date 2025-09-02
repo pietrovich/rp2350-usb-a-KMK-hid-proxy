@@ -24,11 +24,12 @@ _right_alt = 1 << 6
 _right_gui = 1 << 7
 
 SCAN_LAP_COUNT = 10000
+UPSTREAM_TIMEOUT = 20
 
 class UKbdScanner(Scanner):
-    def __init__(self, usb_keyboard:Device, kbd_endpoint_address:int):
+    def __init__(self, usb_keyboard:Device, kbd_endpoint_address:int, timeout = UPSTREAM_TIMEOUT):
         self.ukbd = usb_keyboard
-        self._max_wait_time = 5
+        self._max_wait_time = timeout
         self.kbd_endpoint_address = kbd_endpoint_address
         self.last_modifiers = 0
         self._prev_message = array.array("b", [0] * 8)
@@ -48,6 +49,7 @@ class UKbdScanner(Scanner):
         self._on_change_handlers = []
         self._mods = 0
         self._mods_str = ' '
+        self._last_scan_ns = 0
 
         # # Track previous state for change detection
         # self._prev_state = [True] * self._key_count  # True = not pressed (active low)
@@ -74,7 +76,17 @@ class UKbdScanner(Scanner):
                 return None
 
             self._scan_freq_counter += 1
+            now = time.monotonic_ns()
 
+            if self._last_scan_ns > now:
+                self._last_scan_ns = 0
+
+            # skip scans unless at least 1.5ms passed since last one
+            # to be sure we don't hammer upstream too often
+            if now - self._last_scan_ns < 1500000:
+                return None
+
+            self._last_scan_ns = now
             count = 0
             buf = array.array("b", [0] * 8)
             # try to read data from the keyboard
