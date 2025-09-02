@@ -13,7 +13,7 @@ from kmk.modules.layers import Layers
 from kmk.modules.combos import Combos, Sequence, Chord
 from kmk.modules.macros import Macros, UnicodeModeIBus, Press, Release, Tap, Delay
 from kmk.modules.tapdance import TapDance
-from kmk.modules.mouse_jiggler import MouseJiggler
+# from kmk.modules.mouse_jiggler import MouseJiggler
 
 while not UsbAnsiKeyboard.is_ready():
     print('-')
@@ -32,11 +32,11 @@ tapdance = TapDance()
 tapdance.tap_time = 750
 pKbd.modules.append(tapdance)
 
-jiggler = MouseJiggler(
-    period_ms=60000,
-    move_step=1
-)
-pKbd.modules.append(jiggler)
+# jiggler = MouseJiggler(
+#     period_ms=60000,
+#     move_step=1
+# )
+# pKbd.modules.append(jiggler)
 
 _______ = KC.NO
 MO1 = KC.MO(1)
