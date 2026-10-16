@@ -30,11 +30,17 @@ _MOD_LETTERS = 'CSAGcsag'
 
 
 class UartScanner(Scanner):
-    def __init__(self, rx_pin=None):
+    def __init__(self, rx_pin=None, tx_pin=None):
         if rx_pin is None:
             import board
             rx_pin = board.USB_HOST_DATA_PLUS
+            tx_pin = board.USB_HOST_DATA_MINUS
         self._uart = UART(rx=rx_pin, baudrate=_BAUD, timeout=0)
+        # brain -> reader: PIO TX on D- (the reader's UART1 RX), idle high. Only the reader may be on the cable.
+        self._tx = UART(tx=tx_pin, baudrate=_BAUD, timeout=0) if tx_pin is not None else None
+        self._led_mask = None
+        if self._tx is not None:
+            self._tx.write(b'P??')  # ping: reader answers with STATUS right away
         self._buf = bytearray(_RX_BUF_SIZE)
         self._pkt = bytearray(3)
         self._pos = 0
@@ -114,7 +120,10 @@ class UartScanner(Scanner):
         self._link = LINK_UART
         self._last_packet_ms = ticks_ms()
         if b0 == _STATUS:
-            self._keyboard_present = pkt[2] == 0x31  # '1'
+            present = pkt[2] == 0x31  # '1'
+            if present and not self._keyboard_present and self._led_mask is not None:
+                self._write_leds()  # keyboard (re)appeared or the reader rebooted: it has no mask
+            self._keyboard_present = present
             return
         idx = b0 & 0x7F
         if idx == _CONTROL:
@@ -124,6 +133,17 @@ class UartScanner(Scanner):
             if self._held[idx] != down:
                 self._held[idx] = down
                 self._queue.append(KeypadEvent(idx, down))
+
+    def set_leds(self, mask):
+        """Keyboard LED mask (HID bits 01 Num / 02 Caps / 04 Scroll / 08 Compose / 10 Kana), sent on change."""
+        mask &= 0x1F
+        if mask != self._led_mask:
+            self._led_mask = mask
+            self._write_leds()
+
+    def _write_leds(self):
+        if self._tx is not None:
+            self._tx.write(('L%02X' % self._led_mask).encode())
 
     def _release_all(self):
         held = self._held
