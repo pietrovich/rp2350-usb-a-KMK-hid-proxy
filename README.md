@@ -1,7 +1,26 @@
 # board firmware
 
+## Required: custom CircuitPython build (branch `ws_rp2350_usb_a_UART_VIA_USB`)
+
+This project needs the fork <https://github.com/pietrovich/circuitpython.git>, branch
+`ws_rp2350_usb_a_UART_VIA_USB` (CircuitPython 9.2.8 + `waveshare_rp2350_usb_a` board), **not** the stock
+firmware and not the older branch `ws_rp2350_usb_a`.
+
+Why: the stock board definition creates the USB host port on the USB-A pins (GPIO12 = D+, GPIO13 = D-) in
+`board_init()` at every boot. This project uses those pins as a **PIO UART** (the link to the hid-host board),
+and touching them from Python on the stock firmware crashes the board. In this branch `board_init()` is
+empty, so the pins are free; Python creates the host port itself (`usb_host.Port(...)`) only when it needs
+the direct-keyboard fallback. Note: `usb_host.Port` does not enumerate after a PIO UART ran on those pins in
+the same boot (and CircuitPython 9.2 has no `Port.deinit()`), so the fallback is entered through a reset
+(see `src/pie/auto_scanner.py`).
+
+Rebuilding or flashing the stock firmware therefore breaks UART mode; flash the build from this branch
+(`make -j8 BOARD=waveshare_rp2350_usb_a`, see below).
+
+## Notes
+
 clone circuitpython wit board added from https://github.com/pietrovich/circuitpython.git
-branch `ws_rp2350_usb_a`
+branch `ws_rp2350_usb_a_UART_VIA_USB`
 
 note to myself:
  - check this PR https://github.com/adafruit/circuitpython/pull/10320/files
