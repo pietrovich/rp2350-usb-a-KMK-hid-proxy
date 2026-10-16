@@ -13,8 +13,7 @@ Read `CLAUDE.md` first, then `../hid-to-serial-proxy/GOTCHA.md` and `../hid-to-s
 
 ## Next steps
 1. Send keyboard LEDs also to a directly attached HID keyboard (control transfer SET_REPORT, `UKbdScanner`/`Upstream`), currently only UART mode syncs LEDs.
-2. `pie/usb_kbd.py` is dead code (module-level side effects); delete it.
-3. Publish the CircuitPython fork build / note the firmware requirement in README.md.
+2. Publish the CircuitPython fork build / note the firmware requirement in README.md.
 
 ## Hardware notes
 - Brain UID `BABAE57E0BF0D289`, CIRCUITPY at `/mnt/CIRCUITPY` in the VM, serial `/dev/serial/by-id/*KMK_Keyboards*`. Reader: `uart_on_usbc` build, no USB enumeration, BOOTSEL to reflash, debug console on UART0 GPIO0/1 (no wires available).

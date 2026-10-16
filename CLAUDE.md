@@ -41,7 +41,7 @@ After deploying, do a hard restart (USB replug) of the brain: after a soft reloa
 - `pie/uart_scanner.py`: `UartScanner(Scanner)`, the UART-mode scanner (TX is created only after the first valid packet, so the pins are never driven before a reader is known to be there). PIO UART RX on `board.USB_HOST_DATA_PLUS`, 3-byte packet decoder with resync (non-ASCII in bytes 1-2 or a >5 ms gap inside a packet), held-key bitmap, `7F` = release all, `FF` = STATUS (not a key). Exposes `link_str` (`WAIT` / `UART` / `UART K` / `UART -`, back to `WAIT` after 3.5 s without packets) shown on the OLED, plus counters and modifier letters for the display. 
 - `tools/link_listen_test.py`: passive link listener used for bring-up.
 - `pie/ansi104.py`: `qwerty` usage table (6x21, 125 entries; index = matrix position). Used by `UartScanner` only to find the modifier key indexes for the OLED.
-- `pie/keymap.py`, `pie/display.py`, `pie/lock_status.py`, `pie/scroll_jiggler.py`, `pie/usb_kbd.py` (host-side keyboard helpers, partly host-specific).
+- `pie/keymap.py`, `pie/display.py`, `pie/lock_status.py`, `pie/scroll_jiggler.py`.
 - `src/kmk/` is a vendored KMK tree (CircuitPython); `src/lib/` holds Adafruit libs.
 
 ## Workflow
