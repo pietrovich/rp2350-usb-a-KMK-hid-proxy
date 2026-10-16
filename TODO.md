@@ -8,11 +8,12 @@ Read `CLAUDE.md` first, then `../hid-to-serial-proxy/GOTCHA.md` and `../hid-to-s
 - Cleanup: real app is `src/code.py`, link test in `tools/`, debug flags off.
 - Brain -> reader works (PIO TX on D-/GPIO13, tested with `tools/link_tx_test.py`: pings answered in 2-10 ms): startup ping, and `L hh` LED sync on every PC lock-state change plus a resend when the keyboard reappears. Num/Caps verified on the keyboard. Scroll Lock LED does not follow: Windows never reports the Scroll Lock bit back (the jiggler taps SLCK every 30 s too); left as is by decision.
 - OLED: redraws only on change and when idle, 400 kHz I2C, `CIRCUITPY_PYSTACK_SIZE = 4096` in `src/settings.toml` (the default overflowed in Label creation).
+- HID fallback done (`pie/auto_scanner.py`): 5 s probe -> UART, else nvm flag + self-reset -> USB host mode. Reason for the reset: `usb_host.Port` does not enumerate after any PIO UART use on GPIO12/13 in the same boot (see CLAUDE.md). Verified with a keyboard plugged straight into the brain.
 - Latency check: with OLED off the KMK loop runs ~0.8 ms/scan; feeling "sluggish" was the test keyboard (same direct to PC). Re-check with the faster keyboard. Unexplained: a ~23 ms loop stall ~3x/s (jiggler? KMK housekeeping?) - measure again if latency is still noticeable. OLED redraw pushes a full I2C frame in the KMK loop; if it hurts: faster I2C (400 kHz), render less often.
 
 ## Next steps
-1. HID fallback / auto mode (UART vs direct USB keyboard): deliberately NOT done, only UART is expected for now. Rules from earlier plan: if nothing responds, switch to direct USB (`usb_host.Port` + legacy `UKbdScanner`), keep retrying; UART -> HID works at runtime, HID -> UART needs a reset.
-2. Remove unused legacy code once the fallback decision is made (`pie/scanner.py`, `pie/upstream.py`, `pie/usb_kbd.py`); 
+1. Send keyboard LEDs also to a directly attached HID keyboard (control transfer SET_REPORT, `UKbdScanner`/`Upstream`), currently only UART mode syncs LEDs.
+2. `pie/usb_kbd.py` is dead code (module-level side effects); delete it.
 3. Publish the CircuitPython fork build / note the firmware requirement in README.md.
 
 ## Hardware notes

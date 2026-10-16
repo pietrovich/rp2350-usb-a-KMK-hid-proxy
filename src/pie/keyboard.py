@@ -6,7 +6,7 @@ import neopixel
 
 from kmk.kmk_keyboard import KMKKeyboard
 
-from .uart_scanner import UartScanner
+from .auto_scanner import AutoScanner
 from .display import Display
 from .keymap import ansi104keys_stub, ansi104coord
 from .lock_status import PrintLockStatus
@@ -31,10 +31,10 @@ class UsbAnsiKeyboard(KMKKeyboard):
 
     def init(self):
         self.keymap = ansi104keys_stub
-        self._scanner = UartScanner()
+        self._scanner = AutoScanner()
         self.matrix = self._scanner
         self.matrix.on_change(self.on_matrix_change)
-        print('UsbAnsiKeyboard: waiting for matrix events on the UART link')
+        print('UsbAnsiKeyboard: auto mode (UART link or direct USB keyboard)')
 
         display = Display()
         if display.is_ready():

@@ -36,11 +36,12 @@ class UartScanner(Scanner):
             rx_pin = board.USB_HOST_DATA_PLUS
             tx_pin = board.USB_HOST_DATA_MINUS
         self._uart = UART(rx=rx_pin, baudrate=_BAUD, timeout=0)
-        # brain -> reader: PIO TX on D- (the reader's UART1 RX), idle high. Only the reader may be on the cable.
-        self._tx = UART(tx=tx_pin, baudrate=_BAUD, timeout=0) if tx_pin is not None else None
+        # brain -> reader: PIO TX on D- (the reader's UART1 RX), idle high. Created only after the first valid
+        # packet, so the brain never drives the pins before it knows a reader is on the cable.
+        self._tx_pin = tx_pin
+        self._tx = None
+        self._seen_packet = False
         self._led_mask = None
-        if self._tx is not None:
-            self._tx.write(b'P??')  # ping: reader answers with STATUS right away
         self._buf = bytearray(_RX_BUF_SIZE)
         self._pkt = bytearray(3)
         self._pos = 0
@@ -119,6 +120,10 @@ class UartScanner(Scanner):
         b0 = pkt[0]
         self._link = LINK_UART
         self._last_packet_ms = ticks_ms()
+        if not self._seen_packet:
+            self._seen_packet = True
+            if self._tx_pin is not None:
+                self._tx = UART(tx=self._tx_pin, baudrate=_BAUD, timeout=0)
         if b0 == _STATUS:
             present = pkt[2] == 0x31  # '1'
             if present and not self._keyboard_present and self._led_mask is not None:
@@ -162,6 +167,17 @@ class UartScanner(Scanner):
                 s += _MOD_LETTERS[bit]
         self._mods = mods
         self._mods_str = s or ' '
+
+    @property
+    def link_seen(self):
+        return self._seen_packet
+
+    def deinit(self):
+        """Release the PIO state machines and pins (e.g. to hand them to the USB host port)."""
+        self._uart.deinit()
+        if self._tx is not None:
+            self._tx.deinit()
+            self._tx = None
 
     def on_change(self, handler):
         self._on_change_handlers.append(handler)

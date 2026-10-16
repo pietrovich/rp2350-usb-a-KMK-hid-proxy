@@ -7,7 +7,6 @@ import traceback
 from keypad import Event as KeypadEvent
 from kmk.scanners import Scanner
 from usb.core import Device
-from .usb_kbd import print_keyboard_report
 from kmk.utils import Debug
 from .ansi104 import qwerty
 from .upstream import Upstream
@@ -75,7 +74,6 @@ class UKbdScanner(Scanner):
                 return e
 
             if not self._upstream.is_ready():
-                print('?')
                 return None
 
             self._scan_freq_counter += 1
