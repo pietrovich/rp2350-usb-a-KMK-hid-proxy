@@ -11,8 +11,8 @@ Branch: `serial-to-hid-mode` (from `master`). Project: CircuitPython + KMK firmw
 
 Aliases the user uses: this project = **kmk-brain** / kmk-side / receiver / "main"; the other one = **hid-host** / hid-transmitter / transmitter / "peripheral"; the UART between them = **the link**.
 
-## Daisy chain (idea, details TBD - ask the user)
-The user wants this firmware to "read serial from a daisy chain as a matrix". What is known so far: boards are linked by a single USB type-C <-> type-A cable (hid-host's USB-C into kmk-brain's USB-A port); VBUS from that cable powers the hid-host and D+/D- carry the custom UART protocol, so "chain" = boards connected one after another through such cables. The exact topology (how many upstream devices, whether the brain also forwards, how several sources are merged into one matrix, key index offsets per source) has NOT been specified yet. Do not invent it: ask the user. (The existing `self.offset = 0` in `UKbdScanner` hints at the per-source offset idea but is unused.)
+## Daisy chain = the current two-board setup (clarified by the user 2026-10-16)
+"Daisy chain" only means: `PC -> USB-C [kmk-brain] USB-A -> USB-C [hid-host/reader] USB-A -> keyboard`, two essentially identical MCU boards linked by one C-to-A cable (VBUS powers the reader, D+/D- carry the UART protocol below). There is NO further topology planned (no extra sources, no relaying, no per-source index offsets). `UartScanner.offset` / `UKbdScanner.offset` are unused leftovers.
 
 ## Link protocol (produced by hid-host, to be consumed here)
 UART 8N1, **115200 baud**. Fixed **3-byte packet** per key event:

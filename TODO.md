@@ -12,9 +12,8 @@ Read `CLAUDE.md` first, then `../hid-to-serial-proxy/GOTCHA.md` and `../hid-to-s
 
 ## Next steps
 1. HID fallback / auto mode (UART vs direct USB keyboard): deliberately NOT done, only UART is expected for now. Rules from earlier plan: if nothing responds, switch to direct USB (`usb_host.Port` + legacy `UKbdScanner`), keep retrying; UART -> HID works at runtime, HID -> UART needs a reset.
-2. Daisy chain topology: still unspecified by the user. ASK, do not invent (`UartScanner.offset` is the per-source offset hook).
-3. Remove unused legacy code once the fallback decision is made (`pie/scanner.py`, `pie/upstream.py`, `pie/usb_kbd.py`); `pie/upstream.py` has a whitespace-only edit not made by Claude (uncommitted).
-4. Publish the CircuitPython fork build / note the firmware requirement in README.md.
+2. Remove unused legacy code once the fallback decision is made (`pie/scanner.py`, `pie/upstream.py`, `pie/usb_kbd.py`); 
+3. Publish the CircuitPython fork build / note the firmware requirement in README.md.
 
 ## Hardware notes
 - Brain UID `BABAE57E0BF0D289`, CIRCUITPY at `/mnt/CIRCUITPY` in the VM, serial `/dev/serial/by-id/*KMK_Keyboards*`. Reader: `uart_on_usbc` build, no USB enumeration, BOOTSEL to reflash, debug console on UART0 GPIO0/1 (no wires available).
