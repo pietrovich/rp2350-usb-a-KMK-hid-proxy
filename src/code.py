@@ -4,7 +4,6 @@ import time
 import usb_host
 
 sys.path.insert(0, f'./kmk')
-usb_host.Port(board.USB_HOST_DATA_PLUS, board.USB_HOST_DATA_MINUS)
 
 
 from pie.keyboard import UsbAnsiKeyboard
@@ -15,11 +14,11 @@ from kmk.modules.macros import Macros, UnicodeModeIBus, Press, Release, Tap, Del
 from kmk.modules.tapdance import TapDance
 # from kmk.modules.mouse_jiggler import MouseJiggler
 
-while not UsbAnsiKeyboard.is_ready():
-    print('-')
-    time.sleep(0.1)
+# while not UsbAnsiKeyboard.is_ready():
+#     print('-')
+#     time.sleep(0.1)
 
-pKbd = UsbAnsiKeyboard(board.USB_HOST_DATA_PLUS, board.USB_HOST_DATA_MINUS)
+pKbd = UsbAnsiKeyboard()
 pKbd.modules.append(Layers())
 
 combos = Combos()
@@ -181,6 +180,8 @@ pKbd.keymap = [
         _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,    _______,    _______,    _______,    _______,    M1LEFT,     M1DOWN,     M1RIGHT,     M1KP0,     _______,    _______,    _______ ,
     ],
 ]
+
+print("\n\n\nGO!\n\n\n")
 
 if __name__ == '__main__':
     pKbd.go()

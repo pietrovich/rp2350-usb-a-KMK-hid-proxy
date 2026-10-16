@@ -19,13 +19,11 @@ _COMPOSE = const(0x08)
 _KANA = const(0x10)
 
 class PrintLockStatus(Extension):
-    def __init__(self, usb_keyboard:Device, kbd_endpoint_address:int, display: Display|None = None):
+    def __init__(self, display: Display|None = None):
         self.report = 0
         self.raw = []
         self.hid = None
         self._report_updated = False
-        self.ukbd = usb_keyboard
-        self.kbd_endpoint_address = kbd_endpoint_address
         self.keyboard = None
         self._display = display
         self._status = ' '
@@ -132,7 +130,7 @@ class PrintLockStatus(Extension):
             return
         # pass
         try:
-            self.ukbd.ctrl_transfer(0b00100001, 0x09, 0x0200, 0, array.array("b", [0x03]), 50)
+            UKbdScanner._ukbd.ctrl_transfer(0b00100001, 0x09, 0x0200, 0, array.array("b", [0x03]), 50)
 
             # tmp = array.array("b", [0x1F])
             # debug('self.kbd_endpoint_address ', self.kbd_endpoint_address)

@@ -10,6 +10,7 @@ from usb.core import Device
 from .usb_kbd import print_keyboard_report
 from kmk.utils import Debug
 from .ansi104 import qwerty
+from .upstream import Upstream
 
 debug = Debug('usb.scanner')
 debug.enabled = True
@@ -24,13 +25,14 @@ _right_alt = 1 << 6
 _right_gui = 1 << 7
 
 SCAN_LAP_COUNT = 10000
-UPSTREAM_TIMEOUT = 20
-
+# trying to fine tune
+UPSTREAM_TIMEOUT = 4
+MIN_DELAY_BETWEEN_SCANS = 4 * 1000000 # (2ms)
+#
 class UKbdScanner(Scanner):
-    def __init__(self, usb_keyboard:Device, kbd_endpoint_address:int, timeout = UPSTREAM_TIMEOUT):
-        self.ukbd = usb_keyboard
+    def __init__(self, timeout = UPSTREAM_TIMEOUT):
+        self._upstream = Upstream()
         self._max_wait_time = timeout
-        self.kbd_endpoint_address = kbd_endpoint_address
         self.last_modifiers = 0
         self._prev_message = array.array("b", [0] * 8)
         # 104-key ansi layout translated into virtual matrix of 6 rows x 21 column
@@ -60,9 +62,9 @@ class UKbdScanner(Scanner):
         e = None
         try:
             self.scan_counter += 1
-            if self.scan_counter % 500 == 0:
-                print('.' * 50)
-
+            if self.scan_counter % 1000 == 0:
+                # debug('.' * 100)
+                pass
 
             if len(self.queue) > 0:
                 e = self.queue.pop()
@@ -72,26 +74,28 @@ class UKbdScanner(Scanner):
                     debug('queue after sent key:', len(self.queue), self.queue)
                 return e
 
-            if self.ukbd is None:
+            if not self._upstream.is_ready():
+                print('?')
                 return None
 
             self._scan_freq_counter += 1
-            now = time.monotonic_ns()
+            now = 0
+            # now = time.monotonic_ns()
+            #
+            # if self._last_scan_ns > now:
+            #     self._last_scan_ns = 0
 
-            if self._last_scan_ns > now:
-                self._last_scan_ns = 0
-
-            # skip scans unless at least 1.5ms passed since last one
+            # skip scans unless at MIN_DELAY_BETWEEN_SCANS ns passed since last one
             # to be sure we don't hammer upstream too often
-            if now - self._last_scan_ns < 1500000:
-                return None
+            # if now - self._last_scan_ns < MIN_DELAY_BETWEEN_SCANS:
+            #     return None
 
             self._last_scan_ns = now
             count = 0
             buf = array.array("b", [0] * 8)
             # try to read data from the keyboard
             try:
-                count = self.ukbd.read(self.kbd_endpoint_address, buf, self._max_wait_time)
+                count = self._upstream.read(buf, self._max_wait_time)
             except usb.core.USBTimeoutError:
                 # if there is no data it will raise USBTimeoutError
                 # Nothing to do if there is no data for this keyboard

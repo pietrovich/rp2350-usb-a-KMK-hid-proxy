@@ -17,6 +17,7 @@ class ScrollJiggler(Module):
         self._tap_duration = 0.1
         self._notification_handlers = []
         self._key = KC.SLCK
+        self._tap_counter = 0
 
     def after_hid_send(self, keyboard):
         now = time.monotonic()
@@ -25,11 +26,17 @@ class ScrollJiggler(Module):
             self._last_jiggled = now
             keyboard.tap_key(self._key)
             self._tapped = True
+            self._tap_counter += 1
+            self.notify_all()
             return
 
         if self._enabled and self._tapped and now - self._last_jiggled > self._tap_duration:
             keyboard.tap_key(self._key)
             self._tapped = False
+
+    @property
+    def count(self):
+        return self._tap_counter
 
     def on_status_changed(self, handler):
         self._notification_handlers.append(handler)
@@ -37,7 +44,7 @@ class ScrollJiggler(Module):
     def notify_all(self):
         for handler in self._notification_handlers:
             try:
-                handler(self._enabled)
+                handler(self._enabled, self.count)
             except BaseException as e:
                 traceback.print_exception(e)
                 pass

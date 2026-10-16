@@ -27,6 +27,7 @@ class Display(KmkDisplay):
         self._lastRender = 0
         self._lock_status = '...'
         self._jiggler_enabled = False
+        self._jiggler_taps_count = 0
         self._keys_pressed = 0
         self._keys_released = 0
         self._mods = 0
@@ -86,7 +87,8 @@ class Display(KmkDisplay):
                 self.entries[Positions.keys_pressed].text = str(self._keys_pressed)
                 self.entries[Positions.keys_released].text = str(self._keys_released)
                 self.entries[Positions.modifiers].text = str(self._mod_str)
-                self.entries[Positions.jiggler].text = '*' if self._jiggler_enabled else ' '
+                tc = str(self._jiggler_taps_count)
+                self.entries[Positions.jiggler].text = ('* ' if self._jiggler_enabled else ' ') + tc
                 super().render(layer)
             except BaseException as e:
                 traceback.print_exception(e)
@@ -104,8 +106,9 @@ class Display(KmkDisplay):
     def set_lock_status(self, status):
         self._lock_status = status
 
-    def set_jiggler_status(self, status):
+    def set_jiggler_status(self, status, count):
         self._jiggler_enabled = status
+        self._jiggler_taps_count = count
 
     def set_counters(self, pressed, released):
         self._keys_pressed = pressed
