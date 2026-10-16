@@ -1,14 +1,12 @@
 import board
 import time
-import usb
-import usb_host
 import array
 import neopixel
 
 
 from kmk.kmk_keyboard import KMKKeyboard
 
-from .scanner import UKbdScanner
+from .uart_scanner import UartScanner
 from .display import Display
 from .keymap import ansi104keys_stub, ansi104coord
 from .lock_status import PrintLockStatus
@@ -33,15 +31,16 @@ class UsbAnsiKeyboard(KMKKeyboard):
 
     def init(self):
         self.keymap = ansi104keys_stub
-        self._scanner = UKbdScanner(4)
+        self._scanner = UartScanner()
         self.matrix = self._scanner
         self.matrix.on_change(self.on_matrix_change)
-        print('upstream keyboard detected, UsbAnsiKeyboard proxy is ready for duty')
+        print('UsbAnsiKeyboard: waiting for matrix events on the UART link')
 
         display = Display()
         if display.is_ready():
             self._display = display
             self.extensions.append(display)
+            display.set_link_source(lambda: self._scanner.link_str)
 
         self._lock_status_observer = PrintLockStatus(self._display)
         self.extensions.append(self._lock_status_observer)
@@ -61,6 +60,8 @@ class UsbAnsiKeyboard(KMKKeyboard):
             self._display.set_jiggler_status(status, count)
 
     def on_matrix_change(self):
+        if self._display is None:
+            return
         self._display.set_counters(self._scanner.pressed_keys_count, self._scanner.released_keys_count)
         self._display.set_mods(self._scanner.mods, self._scanner.mod_str)
 

@@ -13,7 +13,7 @@ from .ansi104 import qwerty
 from .upstream import Upstream
 
 debug = Debug('usb.scanner')
-debug.enabled = True
+debug.enabled = False
 
 _left_ctrl = 1
 _left_shift = 1 << 1

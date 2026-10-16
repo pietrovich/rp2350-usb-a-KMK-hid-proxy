@@ -6,7 +6,7 @@ from kmk.modules import Module
 from kmk.keys import KC
 
 debug = Debug('pie.scroll.jiggler')
-debug.enabled = True
+debug.enabled = False
 
 class ScrollJiggler(Module):
     def __init__(self):

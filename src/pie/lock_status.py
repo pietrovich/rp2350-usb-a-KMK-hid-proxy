@@ -1,7 +1,6 @@
 import array
 import usb_hid
 import traceback
-from usb.core import Device
 from micropython import const
 
 from .display import Display
@@ -10,7 +9,7 @@ from kmk.utils import Debug
 from kmk.extensions import Extension
 
 debug = Debug('pie.led.status')
-debug.enabled = True
+debug.enabled = False
 
 _NUMLOCK = const(0x01)
 _CAPSLOCK = const(0x02)

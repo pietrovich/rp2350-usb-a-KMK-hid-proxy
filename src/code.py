@@ -1,7 +1,6 @@
 import sys
 import board
 import time
-import usb_host
 
 sys.path.insert(0, f'./kmk')
 

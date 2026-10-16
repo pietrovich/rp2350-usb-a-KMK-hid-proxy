@@ -9,7 +9,7 @@ from kmk.utils import Debug
 from supervisor import ticks_ms
 
 debug = Debug('pie.display')
-debug.enabled = True
+debug.enabled = False
 
 class Positions:
     lock_status = 0
@@ -18,6 +18,7 @@ class Positions:
     keys_released = 3
     modifiers = 4
     jiggler = 5
+    link = 6
 
 
 class Display(KmkDisplay):
@@ -32,6 +33,7 @@ class Display(KmkDisplay):
         self._keys_released = 0
         self._mods = 0
         self._mod_str = ' '
+        self._link_fn = None
         try:
             i2c = busio.I2C(board.GP27, board.GP26)
             driver = SSD1306(i2c=i2c)
@@ -52,6 +54,7 @@ class Display(KmkDisplay):
                     TextEntry(text='0', x=128, y=54, x_anchor='R'),
                     TextEntry(text=' ', x=128, y=0, x_anchor='R'),
                     TextEntry(text=' ', x=128, y=10, x_anchor='R'),
+                    TextEntry(text=' ', x=64, y=0, x_anchor='M'),  # link mode
                     TextEntry(text="Layer:", x=0, y=0),
                     TextEntry(text="0", x=40, y=0, layer=0),
                     TextEntry(text="1", x=40, y=0, layer=1),
@@ -87,6 +90,8 @@ class Display(KmkDisplay):
                 self.entries[Positions.keys_pressed].text = str(self._keys_pressed)
                 self.entries[Positions.keys_released].text = str(self._keys_released)
                 self.entries[Positions.modifiers].text = str(self._mod_str)
+                if self._link_fn is not None:
+                    self.entries[Positions.link].text = self._link_fn()
                 tc = str(self._jiggler_taps_count)
                 self.entries[Positions.jiggler].text = ('* ' if self._jiggler_enabled else ' ') + tc
                 super().render(layer)
@@ -102,6 +107,9 @@ class Display(KmkDisplay):
             self.render(self.prev_layer)
         else:
             self._lastRender = time.monotonic()
+
+    def set_link_source(self, fn):
+        self._link_fn = fn
 
     def set_lock_status(self, status):
         self._lock_status = status
