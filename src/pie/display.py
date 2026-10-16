@@ -11,6 +11,13 @@ from supervisor import ticks_ms
 debug = Debug('pie.display')
 debug.enabled = False
 
+I2C_FREQUENCY = 400000
+# a redraw (new labels + full I2C frame) blocks the KMK loop for tens of ms, so only do it
+# when something changed and no key was handled for IDLE_BEFORE_RENDER seconds
+IDLE_BEFORE_RENDER = 0.25
+MIN_RENDER_INTERVAL = 0.2
+
+
 class Positions:
     lock_status = 0
     uptime = 1
@@ -26,6 +33,8 @@ class Display(KmkDisplay):
         self._ready = False
         self._sandbox = None
         self._lastRender = 0
+        self._last_activity = 0
+        self._last_state = None
         self._lock_status = '...'
         self._jiggler_enabled = False
         self._jiggler_taps_count = 0
@@ -35,7 +44,7 @@ class Display(KmkDisplay):
         self._mod_str = ' '
         self._link_fn = None
         try:
-            i2c = busio.I2C(board.GP27, board.GP26)
+            i2c = busio.I2C(board.GP27, board.GP26, frequency=I2C_FREQUENCY)
             driver = SSD1306(i2c=i2c)
             # For all display types
             super().__init__(
@@ -81,18 +90,23 @@ class Display(KmkDisplay):
     def render(self, layer):
         now = time.monotonic()
 
-        if now - self._lastRender > 0.2:
+        if now - self._lastRender > MIN_RENDER_INTERVAL and now - self._last_activity > IDLE_BEFORE_RENDER:
+            link = self._link_fn() if self._link_fn is not None else ' '
+            tc = str(self._jiggler_taps_count)
+            state = (layer, str(self._lock_status), int(now), self._keys_pressed, self._keys_released,
+                     str(self._mod_str), link, self._jiggler_enabled, tc)
+            if state == self._last_state:
+                return
+            self._last_state = state
             self._lastRender = now
             self.timer_start = ticks_ms()
             try:
-                self.entries[Positions.lock_status].text = str(self._lock_status)
-                self.entries[Positions.uptime].text = str(now)
+                self.entries[Positions.lock_status].text = state[1]
+                self.entries[Positions.uptime].text = str(state[2])
                 self.entries[Positions.keys_pressed].text = str(self._keys_pressed)
                 self.entries[Positions.keys_released].text = str(self._keys_released)
-                self.entries[Positions.modifiers].text = str(self._mod_str)
-                if self._link_fn is not None:
-                    self.entries[Positions.link].text = self._link_fn()
-                tc = str(self._jiggler_taps_count)
+                self.entries[Positions.modifiers].text = state[5]
+                self.entries[Positions.link].text = link
                 self.entries[Positions.jiggler].text = ('* ' if self._jiggler_enabled else ' ') + tc
                 super().render(layer)
             except BaseException as e:
@@ -119,6 +133,7 @@ class Display(KmkDisplay):
         self._jiggler_taps_count = count
 
     def set_counters(self, pressed, released):
+        self._last_activity = time.monotonic()
         self._keys_pressed = pressed
         self._keys_released = released
 

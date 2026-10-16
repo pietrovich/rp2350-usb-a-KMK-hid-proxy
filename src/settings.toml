@@ -1,0 +1,2 @@
+# Label creation in the OLED render is deep; the default Python stack (1536 B) overflows
+CIRCUITPY_PYSTACK_SIZE = 4096
