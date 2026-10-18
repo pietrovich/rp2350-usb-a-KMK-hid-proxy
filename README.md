@@ -8,6 +8,10 @@ cable) set it to `True` and run `make deploy`. Deploy: `make deploy` (own files,
 `make deploy-full` (also `kmk/` and `lib/`, after adding a library), `make connect` for the serial console; see
 `Makefile`, `scripts/` and `.env`.
 
+The CIRCUITPY USB drive is **hidden by default**. Show it with `make drive-show` (serial console, board resets) or a
+double tap on Break on layer 1 (hold the Caps Lock position); the same double tap hides it again. `make deploy` needs
+the drive visible. Details and the manual fallback: `CLAUDE.md`.
+
 Not planned: forwarding a mouse plugged into the keyboard's built-in USB hub to the PC. Ideas and reasons are in
 [`MOUSE.md`](MOUSE.md); decided against it for now ("probably never").
 

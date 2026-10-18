@@ -15,6 +15,8 @@ Read `CLAUDE.md` first, then `../hid-to-serial-proxy/GOTCHA.md` and `../hid-to-s
 1. (done 2026-10-18: LEDs for a directly attached keyboard via SET_REPORT, plus SET_IDLE against lost key releases, see CLAUDE.md)
 2. Publish a prebuilt UF2 of the fork build (README documents the requirement and branch).
 
+- Unexplained: once, after trying the drive toggle, the brain hung and had to be replugged (2026-10-18). Not reproduced; if it comes back, capture the serial console around a `microcontroller.reset()` taken while the USB host is active (the toggle resets in HID mode, the old self-reset only happened in UART mode).
+
 ## Gotchas learned
 - KMK `Debug.enabled` is ONE global flag shared by all modules (last assignment wins), and `Debug.__call__` prints unconditionally; only code that checks `debug.enabled` first is silenced. `lock_status.py` / `scroll_jiggler.py` call `debug(...)` unguarded, harmless (rare events).
 - Soft reload / file save is not enough after deploying: replug the brain (auto-reload is off, and the reader needs the power cycle).
