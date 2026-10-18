@@ -1,5 +1,6 @@
 import board
 import time
+from supervisor import ticks_ms
 
 from pie.keyboard import UsbAnsiKeyboard
 from kmk.keys import KC
@@ -93,12 +94,27 @@ def toggle_usb_drive(keyboard):
 M1_DRIVE = KC.TD(KC.NO, KC.MACRO(toggle_usb_drive))
 
 
-def reset_typing_stats(keyboard):
-    keyboard.typing_stats.reset()
+_last_del_ms = -10000
 
 
-# double tap on Del (layer 1) zeroes the WPM and word counters
-M1_STATS = KC.TD(KC.NO, KC.MACRO(reset_typing_stats))
+def del_action(keyboard):
+    # layer 1 Del: Alt+Del reboots the board; a double tap zeroes the WPM and word counters
+    global _last_del_ms
+    # the scanner's raw modifier byte (bit 2 left Alt, bit 6 right Alt): keys_pressed misses an Alt that was
+    # pressed after the layer-tap key, which holds it back
+    if keyboard._scanner.mods & 0x44:
+        import microcontroller
+
+        microcontroller.reset()
+    now = ticks_ms()
+    if (now - _last_del_ms) & 0x3FFFFFFF < 400:
+        keyboard.typing_stats.reset()
+        _last_del_ms = -10000
+    else:
+        _last_del_ms = now
+
+
+M1_STATS = KC.MACRO(del_action)
 def _cs(key):
     return KC.MACRO(
         Press(KC.LCTL),
