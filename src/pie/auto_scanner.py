@@ -80,7 +80,7 @@ class AutoScanner(Scanner):
     def _start_hid(self):
         from .scanner import UKbdScanner  # imported late: pulls in the USB host stack
 
-        self._active = UKbdScanner(4)
+        self._active = UKbdScanner()
         self._active.on_change(self._notify)
         self.mode = HID
         print('USB host mode')
@@ -93,8 +93,7 @@ class AutoScanner(Scanner):
         self._handlers.append(handler)
 
     def set_leds(self, mask):
-        if self.mode != HID:
-            self._active.set_leds(mask)  # HID keyboard LEDs are not supported yet
+        self._active.set_leds(mask)
 
     @property
     def link_str(self):

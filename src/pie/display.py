@@ -2,48 +2,36 @@ import board
 import busio
 import traceback
 import time
+import displayio
 from . import splash
+from .tiletext import TileText, CELL_W, CELL_H
 from kmk.extensions.display.ssd1306 import SSD1306
-from kmk.extensions.display import Display as KmkDisplay, TextEntry
+from kmk.extensions.display import Display as KmkDisplay
 from kmk.utils import Debug
-# from enum import Enum
 from supervisor import ticks_ms
 
 debug = Debug('pie.display')
 debug.enabled = False
 
 I2C_FREQUENCY = splash.I2C_FREQUENCY
-# A full redraw (new labels + full I2C frame) blocks the KMK loop for tens of ms, so the screen is built once per
-# layer and later only the text of the labels that changed is touched: displayio then sends just the dirty
-# rectangle (the uptime tenths alone are a ~1 page patch). Still only draw when something changed and no key
-# was handled for IDLE_BEFORE_RENDER seconds.
-IDLE_BEFORE_RENDER = 0.25
+# SSD1306 contrast, 0.0 .. 1.0 (the panel is 1-bit, so there is no per-field gray; this dims everything at once)
+BRIGHTNESS = 0.2
+# The screen is built once from fixed-position TileText fields (see tiletext.py); a redraw only rewrites the
+# characters that changed, so it costs ~0.5 ms and displayio sends a few dozen bytes. Measured on the previous
+# Label based version: 3-4 ms per redraw (spikes to 30 ms), I2C refresh of the dirty area only ~0.25 ms, raw
+# I2C 10.5 us/byte at 1 MHz. Still draw only when something changed and no key was handled for IDLE_BEFORE_RENDER
+# seconds.
+IDLE_BEFORE_RENDER = 0.05
 MIN_RENDER_INTERVAL = 0.1
-
-
-class Positions:
-    lock_status = 0
-    uptime = 1
-    keys_pressed = 2
-    keys_released = 3
-    modifiers = 4
-    jiggler = 5
-    link = 6
-
-
-DYNAMIC_ENTRIES = (Positions.lock_status, Positions.uptime, Positions.keys_pressed, Positions.keys_released,
-                   Positions.modifiers, Positions.jiggler, Positions.link)
 
 
 class Display(KmkDisplay):
     def __init__(self):
         self._ready = False
-        self._sandbox = None
+        self._root = None
         self._lastRender = 0
         self._last_activity = 0
         self._last_state = None
-        self._built_layer = None
-        self._labels = {}
         self._lock_status = '...'
         self._jiggler_enabled = False
         self._jiggler_taps_count = 0
@@ -56,30 +44,15 @@ class Display(KmkDisplay):
             splash.hide()  # frees the I2C pins used by the early boot message
             i2c = busio.I2C(splash.I2C_SCL, splash.I2C_SDA, frequency=I2C_FREQUENCY)
             driver = SSD1306(i2c=i2c)
-            # For all display types
             super().__init__(
-                # Mandatory:
                 display=driver,
                 width=128,
                 height=64,
                 dim_time=5,
                 dim_target=0.1,
                 off_time=120,
-                brightness=0.5,
-                entries=[
-                    TextEntry(text='. . . .', x=0, y=10),  # lock status placeholder
-                    TextEntry(text='z', x=0, y=54),
-                    TextEntry(text='0', x=128, y=43, x_anchor='R'),
-                    TextEntry(text='0', x=128, y=54, x_anchor='R'),
-                    TextEntry(text=' ', x=128, y=0, x_anchor='R'),
-                    TextEntry(text=' ', x=128, y=10, x_anchor='R'),
-                    TextEntry(text=' ', x=64, y=0, x_anchor='M'),  # link mode
-                    TextEntry(text="Layer:", x=0, y=0),
-                    TextEntry(text="0", x=40, y=0, layer=0),
-                    TextEntry(text="1", x=40, y=0, layer=1),
-                    TextEntry(text="2", x=40, y=0, layer=2),
-                    TextEntry(text="3", x=40, y=0, layer=3),
-                ]
+                brightness=BRIGHTNESS,
+                entries=[],  # we draw our own TileGrids, KMK's Label based entries are not used
             )
             self._ready = True
             debug('display is ready')
@@ -89,67 +62,52 @@ class Display(KmkDisplay):
     def is_ready(self):
         return self._ready
 
-    def refresh(self, sandbox = None):
-        if sandbox is None and not self._sandbox is None:
-            sandbox = self._sandbox
-            self._sandbox = None
-
-        if not sandbox is None:
-            self.render(sandbox.active_layers[0])
+    def _build(self):
+        # 21 columns x 5 rows of 6x12 cells
+        root = displayio.Group()
+        w = CELL_W
+        h = CELL_H
+        TileText(root, 0, 0, 6, 'Layer:')
+        self._f_layer = TileText(root, 7 * w, 0, 1)
+        self._f_link = TileText(root, 9 * w, 0, 6)
+        self._f_mods = TileText(root, 13 * w, 0, 8, right=True)
+        self._f_lock = TileText(root, 0, h, 12)
+        self._f_jiggler = TileText(root, 13 * w, h, 8, right=True)
+        self._f_pressed = TileText(root, 13 * w, 3 * h + 4, 8, right=True)
+        self._f_uptime = TileText(root, 0, 4 * h + 4, 10)
+        self._f_released = TileText(root, 13 * w, 4 * h + 4, 8, right=True)
+        self._root = root
+        self.display.root_group = root
 
     def render(self, layer):
         now = time.monotonic()
 
         if now - self._lastRender > MIN_RENDER_INTERVAL and now - self._last_activity > IDLE_BEFORE_RENDER:
             link = self._link_fn() if self._link_fn is not None else ' '
-            tc = str(self._jiggler_taps_count)
-            state = (layer, str(self._lock_status), int(now * 10), self._keys_pressed, self._keys_released,
-                     str(self._mod_str), link, self._jiggler_enabled, tc)
+            tenths = int(now * 10)
+            state = (layer, self._lock_status, tenths, self._keys_pressed, self._keys_released,
+                     self._mod_str, link, self._jiggler_enabled, self._jiggler_taps_count)
             if state == self._last_state:
                 return
             self._last_state = state
             self._lastRender = now
             self.timer_start = ticks_ms()
             try:
-                self.entries[Positions.lock_status].text = state[1]
-                self.entries[Positions.uptime].text = '%d.%d' % (state[2] // 10, state[2] % 10)
-                self.entries[Positions.keys_pressed].text = str(self._keys_pressed)
-                self.entries[Positions.keys_released].text = str(self._keys_released)
-                self.entries[Positions.modifiers].text = state[5]
-                self.entries[Positions.link].text = link
-                self.entries[Positions.jiggler].text = ('* ' if self._jiggler_enabled else ' ') + tc
-                if layer != self._built_layer:
-                    super().render(layer)  # builds the whole screen, only needed once per layer
-                    self._built_layer = layer
-                    self._map_labels(layer)
-                else:
-                    self._update_labels()
+                if self._root is None:
+                    self._build()
+                self._f_layer.set(str(layer))
+                self._f_link.set(link)
+                self._f_mods.set(self._mod_str)
+                self._f_lock.set(str(self._lock_status))
+                self._f_jiggler.set(('* ' if self._jiggler_enabled else ' ') + str(self._jiggler_taps_count))
+                self._f_pressed.set(str(self._keys_pressed))
+                self._f_released.set(str(self._keys_released))
+                self._f_uptime.set('%d.%d' % (tenths // 10, tenths % 10))
             except BaseException as e:
                 traceback.print_exception(e)
 
-    def _map_labels(self, layer):
-        # KMK's render() appends one group item per entry shown on this layer, in order
-        root = self.display.root_group
-        labels = {}
-        index = 0
-        for entry in self.entries:
-            if entry.layer != layer and entry.layer is not None:
-                continue
-            labels[entry] = root[index]
-            index += 1
-        self._labels = labels
-
-    def _update_labels(self):
-        labels = self._labels
-        for position in DYNAMIC_ENTRIES:
-            entry = self.entries[position]
-            label = labels.get(entry)
-            if label is not None and label.text != entry.text:
-                label.text = entry.text
-
     def before_matrix_scan(self, sandbox):
         rendered = sandbox.active_layers[0] != self.prev_layer
-        self._sandbox = sandbox
         super().before_matrix_scan(sandbox)
 
         if not rendered:

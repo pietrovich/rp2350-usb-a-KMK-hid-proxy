@@ -24,8 +24,8 @@ _right_alt = 1 << 6
 _right_gui = 1 << 7
 
 SCAN_LAP_COUNT = 10000
-# trying to fine tune
-UPSTREAM_TIMEOUT = 4
+# max wait for a keyboard report per scan; an idle scan blocks this long (a report ends the wait at once)
+UPSTREAM_TIMEOUT = 10
 MIN_DELAY_BETWEEN_SCANS = 4 * 1000000 # (2ms)
 #
 class UKbdScanner(Scanner):
@@ -196,6 +196,9 @@ class UKbdScanner(Scanner):
 
     def on_change(self, handler):
         self._on_change_handlers.append(handler)
+
+    def set_leds(self, mask):
+        self._upstream.set_leds(mask)
 
     def notify_changes(self):
         for handler in self._on_change_handlers:

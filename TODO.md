@@ -12,7 +12,7 @@ Read `CLAUDE.md` first, then `../hid-to-serial-proxy/GOTCHA.md` and `../hid-to-s
 - Latency: the "sluggish" feeling was the first test keyboard (same when plugged straight into the PC); a faster keyboard through the reader feels fine (user, 2026-10-16). To be confirmed by a few days of use. Brain loop ~0.8 ms/scan; the OLED used to cost most (full label rebuild + I2C push per redraw), fixed. Unexplained: a ~23 ms loop stall ~3x/s seen with the OLED off (jiggler? KMK housekeeping?) - re-measure only if latency complaints come back (temporary scan-gap counter in `UartScanner.scan_for_changes` did the job).
 
 ## Next steps
-1. Send keyboard LEDs also to a directly attached HID keyboard (control transfer SET_REPORT, `UKbdScanner`/`Upstream`), currently only UART mode syncs LEDs.
+1. (done 2026-10-18: LEDs for a directly attached keyboard via SET_REPORT, plus SET_IDLE against lost key releases, see CLAUDE.md)
 2. Publish a prebuilt UF2 of the fork build (README documents the requirement and branch).
 
 ## Gotchas learned

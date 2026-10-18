@@ -8,6 +8,9 @@ cable) set it to `True` and run `make deploy`. Deploy: `make deploy` (own files,
 `make deploy-full` (also `kmk/` and `lib/`, after adding a library), `make connect` for the serial console; see
 `Makefile`, `scripts/` and `.env`.
 
+Not planned: forwarding a mouse plugged into the keyboard's built-in USB hub to the PC. Ideas and reasons are in
+[`MOUSE.md`](MOUSE.md); decided against it for now ("probably never").
+
 ## Required: custom CircuitPython build (branch `ws_rp2350_usb_a_UART_VIA_USB`)
 
 This project needs the fork <https://github.com/pietrovich/circuitpython.git>, branch
