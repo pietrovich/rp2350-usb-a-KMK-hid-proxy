@@ -2,6 +2,7 @@ import board
 import busio
 import traceback
 import time
+from . import splash
 from kmk.extensions.display.ssd1306 import SSD1306
 from kmk.extensions.display import Display as KmkDisplay, TextEntry
 from kmk.utils import Debug
@@ -11,7 +12,7 @@ from supervisor import ticks_ms
 debug = Debug('pie.display')
 debug.enabled = False
 
-I2C_FREQUENCY = 1000000
+I2C_FREQUENCY = splash.I2C_FREQUENCY
 # a redraw (new labels + full I2C frame) blocks the KMK loop for tens of ms, so only do it
 # when something changed and no key was handled for IDLE_BEFORE_RENDER seconds
 IDLE_BEFORE_RENDER = 0.25
@@ -44,7 +45,8 @@ class Display(KmkDisplay):
         self._mod_str = ' '
         self._link_fn = None
         try:
-            i2c = busio.I2C(board.GP27, board.GP26, frequency=I2C_FREQUENCY)
+            splash.hide()  # frees the I2C pins used by the early boot message
+            i2c = busio.I2C(splash.I2C_SCL, splash.I2C_SDA, frequency=I2C_FREQUENCY)
             driver = SSD1306(i2c=i2c)
             # For all display types
             super().__init__(
