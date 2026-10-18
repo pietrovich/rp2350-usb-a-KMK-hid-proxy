@@ -1,7 +1,10 @@
 import microcontroller
 from supervisor import ticks_ms
 from kmk.scanners import Scanner
-from .uart_scanner import UartScanner
+
+# Single switch for the reader (hid-host) link: False = no probe, no PIO UART, no second boot, the USB host starts
+# right away for a keyboard plugged straight into USB-A. True = probe for the reader first (see below).
+UART_LINK_ENABLED = False
 
 # The mode is decided once per boot and kept until the next reboot:
 #   PROBE: ping the reader (`P??`) every PING_MS and listen for link packets on USB-A D+ for PROBE_MS;
@@ -28,9 +31,12 @@ class AutoScanner(Scanner):
         self._active = None
         self._t0 = ticks_ms()
         self._last_ping = self._t0 - PING_MS
-        if self._take_hid_flag():
+        hid_flag = self._take_hid_flag()  # also clears a stale flag when the link is disabled
+        if hid_flag or not UART_LINK_ENABLED:
             self._start_hid()
         else:
+            from .uart_scanner import UartScanner  # imported late: not needed when the link is disabled
+
             self._active = UartScanner()
             self._active.on_change(self._notify)
 
