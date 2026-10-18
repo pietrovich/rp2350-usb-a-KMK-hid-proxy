@@ -5,6 +5,16 @@ import board
 import usb_host
 from supervisor import ticks_ms
 
+# HID class requests (host -> interface), sent on the control endpoint
+_REQ_CLASS_INTERFACE_OUT = 0x21
+_HID_SET_REPORT = 0x09
+_HID_SET_IDLE = 0x0A
+_REPORT_TYPE_OUTPUT = 0x02
+# SET_IDLE: the keyboard repeats its current report every IDLE_4MS * 4 ms even when nothing changed, so a lost
+# release report corrects itself within that time (0 = only on change; keyboards may ignore or STALL it)
+IDLE_4MS = 10
+_CTRL_TIMEOUT_MS = 200
+
 # searching the bus is slow: when no keyboard is attached look again only every so often
 _RESCAN_MS = 500
 
@@ -14,6 +24,7 @@ class Upstream:
         self._kbd_interface_index = None
         self._kbd_endpoint_address = None
         self._ukbd = None
+        self._led_mask = None
         self._last_search_ms = ticks_ms() - _RESCAN_MS
         self._port = None
         try:
@@ -62,8 +73,32 @@ class Upstream:
                 self._ukbd = device
                 self._kbd_endpoint_address = kbd_endpoint_address
                 self._kbd_interface_index = kbd_interface_index
+                self._setup_keyboard()
 
         return self._ukbd, kbd_endpoint_address, kbd_interface_index
+
+    def _ctrl_out(self, request, value, data=None):
+        try:
+            self._ukbd.ctrl_transfer(_REQ_CLASS_INTERFACE_OUT, request, value, self._kbd_interface_index, data,
+                                     _CTRL_TIMEOUT_MS)
+            return True
+        except Exception as e:  # usually a STALL: the keyboard does not support the request
+            print('HID request 0x%02x failed: %s' % (request, e))
+            return False
+
+    def _setup_keyboard(self):
+        self._ctrl_out(_HID_SET_IDLE, IDLE_4MS << 8)
+        if self._led_mask is not None:
+            self._write_leds()  # keyboard (re)appeared: it has no LED state
+
+    def set_leds(self, mask):
+        """Keyboard LEDs (HID bits 01 Num / 02 Caps / 04 Scroll / 08 Compose / 10 Kana), re-applied on replug."""
+        self._led_mask = mask & 0x1F
+        if self._ukbd is not None:
+            self._write_leds()
+
+    def _write_leds(self):
+        self._ctrl_out(_HID_SET_REPORT, _REPORT_TYPE_OUTPUT << 8, bytes([self._led_mask]))
 
     def read(self, buf, timeout):
         if self._kbd_endpoint_address is None:
