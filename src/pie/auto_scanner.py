@@ -10,7 +10,7 @@ from .uart_scanner import UartScanner
 # The USB host port does not enumerate once a PIO UART has run on GPIO12/13 since boot (tested, even after
 # deinit() and a pin reset), so HID mode needs a clean boot: after a silent probe the brain sets a flag in
 # nvm and resets itself; the next boot sees the flag, clears it and starts the host without any PIO UART.
-PROBE_MS = 5000
+PROBE_MS = 2000
 _NVM_FLAG_INDEX = -1
 _NVM_HID_MAGIC = 0xA5
 
