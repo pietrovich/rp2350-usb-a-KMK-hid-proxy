@@ -80,6 +80,17 @@ def toggle_scroll_jiggler(keyboard:UsbAnsiKeyboard):
     keyboard.jiggler.toggle()
 
 M1_SJT = KC.MACRO(toggle_scroll_jiggler)
+
+
+def toggle_usb_drive(keyboard):
+    # flips the stored wish and resets the board: the drive appears/disappears after the reboot (boot.py)
+    from pie import drive
+
+    drive.toggle_and_reset()
+
+
+# double tap on Break (layer 1) toggles the USB drive; a single tap does nothing, so a stray press is harmless
+M1_DRIVE = KC.TD(KC.NO, KC.MACRO(toggle_usb_drive))
 def _cs(key):
     return KC.MACRO(
         Press(KC.LCTL),
@@ -167,7 +178,7 @@ pKbd.keymap = [
         KC.LCTL,    KC.LGUI,    KC.LALT,    KC.SPACE,   _______,    _______,    _______,    _______,    _______,    _______,    KC.RALT,    KC.MO(1),   KC.MO(1),   KC.RCTL,    KC.LEFT,    KC.DOWN,    KC.RIGHT,   KC.KP_0,    _______,        KC.KP_DOT,      _______
     ],
     [
-        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    KC.MJ_START, KC.MJ_STOP, _______,    _______,    _______,    _______,    _______,    M1_SJT,     M1_SJT,      _______,   _______,    _______,    _______ ,
+        _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    KC.MJ_START, KC.MJ_STOP, _______,    _______,    _______,    _______,    _______,    M1_SJT,     M1_DRIVE,      _______,   _______,    _______,    _______ ,
         _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     _______,   _______,    _______,    _______ ,
         _______,    _______,    _______,    M1E,        M1R,        _______,    _______,    _______,    _______,     _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     M1KP7,     M1KP8,      M1KP9,      _______ ,
         _______,    M1A,        _______,    _______,    M1F,        _______,    _______,    _______,    _______,     _______,    _______,    _______,    _______,    _______,    _______,    _______,    _______,     M1KP4,     M1KP5,      M1KP6,      _______ ,

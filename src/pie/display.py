@@ -4,6 +4,7 @@ import traceback
 import time
 import displayio
 from . import splash
+from . import drive
 from .tiletext import TileText, CELL_W, CELL_H
 from kmk.extensions.display.ssd1306 import SSD1306
 from kmk.extensions.display import Display as KmkDisplay
@@ -76,6 +77,8 @@ class Display(KmkDisplay):
         self._f_pressed = TileText(root, 13 * w, 3 * h + 4, 8, right=True)
         self._f_uptime = TileText(root, 0, 4 * h + 4, 10)
         self._f_released = TileText(root, 13 * w, 4 * h + 4, 8, right=True)
+        # state of the USB drive as applied at this boot (changing it resets the board)
+        TileText(root, 0, 2 * h, 21, 'Drive: shown' if drive.is_visible() else 'Drive: hidden')
         self._root = root
         self.display.root_group = root
 
