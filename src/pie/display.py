@@ -11,7 +11,7 @@ from supervisor import ticks_ms
 debug = Debug('pie.display')
 debug.enabled = False
 
-I2C_FREQUENCY = 400000
+I2C_FREQUENCY = 1000000
 # a redraw (new labels + full I2C frame) blocks the KMK loop for tens of ms, so only do it
 # when something changed and no key was handled for IDLE_BEFORE_RENDER seconds
 IDLE_BEFORE_RENDER = 0.25
