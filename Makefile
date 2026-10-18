@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help deploy deploy-full deploy-src connect run
+.PHONY: help deploy deploy-full deploy-src connect run oled-test
 
 help:
 	@echo "make deploy      - precompile pie/ to .mpy and copy our own files (boot.py, code.py, pie/...) to the board"
@@ -23,3 +23,6 @@ connect:
 
 run:
 	@scripts/deploy-and-connect.sh
+
+oled-test:
+	@scripts/run-on-board.sh tools/oled_tilegrid_test.py
