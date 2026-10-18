@@ -22,7 +22,7 @@ Read `CLAUDE.md` first, then `../hid-to-serial-proxy/GOTCHA.md` and `../hid-to-s
 
 ## Hardware notes
 - Brain UID `BABAE57E0BF0D289`, CIRCUITPY at `/mnt/CIRCUITPY` in the VM, serial `/dev/serial/by-id/*KMK_Keyboards*`. Reader: `uart_on_usbc` build, no USB enumeration, BOOTSEL to reflash, debug console on UART0 GPIO0/1 (no wires available).
-- Deploy by hand in the VM (`cp src/pie/*.py /mnt/CIRCUITPY/pie/` etc.), then replug the brain. Auto-reload is off. `deploy.sh` expects `/media/pietrovich/CIRCUITPY`.
+- Deploy with `make deploy` (`scripts/`, paths in `.env`, mount is `/mnt/CIRCUITPY`), then replug the brain. Auto-reload is off.
 - Use `/usr/bin/python3` for pyserial scripts. The VM sometimes loses USB passthrough when the reader is flashed; replug.
 - Reader NeoPixel: red = key report, green = valid command from brain, blue = pads re-asserted. The user has no multimeter/jumpers/breadboard and prefers short (10 s) tests with a clear cue.
 - Do not `pkill -f` / `pgrep -f` a pattern that appears in your own command line.
