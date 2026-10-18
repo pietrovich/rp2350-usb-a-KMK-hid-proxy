@@ -122,8 +122,7 @@ class UartScanner(Scanner):
         self._last_packet_ms = ticks_ms()
         if not self._seen_packet:
             self._seen_packet = True
-            if self._tx_pin is not None:
-                self._tx = UART(tx=self._tx_pin, baudrate=_BAUD, timeout=0)
+            self._open_tx()
         if b0 == _STATUS:
             present = pkt[2] == 0x31  # '1'
             if present and not self._keyboard_present and self._led_mask is not None:
@@ -138,6 +137,16 @@ class UartScanner(Scanner):
             if self._held[idx] != down:
                 self._held[idx] = down
                 self._queue.append(KeypadEvent(idx, down))
+
+    def _open_tx(self):
+        if self._tx is None and self._tx_pin is not None:
+            self._tx = UART(tx=self._tx_pin, baudrate=_BAUD, timeout=0)
+
+    def ping(self):
+        """Ask the reader for a STATUS packet (`P??`). Opens TX, i.e. drives D-, so only call it while probing."""
+        self._open_tx()
+        if self._tx is not None:
+            self._tx.write(b'P??')
 
     def set_leds(self, mask):
         """Keyboard LED mask (HID bits 01 Num / 02 Caps / 04 Scroll / 08 Compose / 10 Kana), sent on change."""

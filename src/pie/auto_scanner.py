@@ -4,13 +4,15 @@ from kmk.scanners import Scanner
 from .uart_scanner import UartScanner
 
 # The mode is decided once per boot and kept until the next reboot:
-#   PROBE: listen for link packets from the reader on USB-A D+ for PROBE_MS
+#   PROBE: ping the reader (`P??`) every PING_MS and listen for link packets on USB-A D+ for PROBE_MS;
+#          any reply or heartbeat (every 1 s) ends the probe
 #   UART:  packets arrived -> the reader (hid-host) feeds the matrix
 #   HID:   nothing arrived -> act as USB host and read a keyboard plugged directly into USB-A
 # The USB host port does not enumerate once a PIO UART has run on GPIO12/13 since boot (tested, even after
 # deinit() and a pin reset), so HID mode needs a clean boot: after a silent probe the brain sets a flag in
 # nvm and resets itself; the next boot sees the flag, clears it and starts the host without any PIO UART.
-PROBE_MS = 2000
+PROBE_MS = 800
+PING_MS = 100
 _NVM_FLAG_INDEX = -1
 _NVM_HID_MAGIC = 0xA5
 
@@ -25,6 +27,7 @@ class AutoScanner(Scanner):
         self._handlers = []
         self._active = None
         self._t0 = ticks_ms()
+        self._last_ping = self._t0 - PING_MS
         if self._take_hid_flag():
             self._start_hid()
         else:
@@ -37,8 +40,13 @@ class AutoScanner(Scanner):
             e = self._active.scan_for_changes()
             if self._active.link_seen:
                 self.mode = UART_MODE
-            elif (ticks_ms() - self._t0) & 0x3FFFFFFF > PROBE_MS:
-                self._switch_to_hid()
+            else:
+                now = ticks_ms()
+                if (now - self._t0) & 0x3FFFFFFF > PROBE_MS:
+                    self._switch_to_hid()
+                elif (now - self._last_ping) & 0x3FFFFFFF >= PING_MS:
+                    self._last_ping = now
+                    self._active.ping()
             return e
         return self._active.scan_for_changes()
 
