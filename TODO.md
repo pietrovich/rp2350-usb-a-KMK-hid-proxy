@@ -15,6 +15,11 @@ Read `CLAUDE.md` first, then `../hid-to-serial-proxy/GOTCHA.md` and `../hid-to-s
 1. (done 2026-10-18: LEDs for a directly attached keyboard via SET_REPORT, plus SET_IDLE against lost key releases, see CLAUDE.md)
 2. Publish a prebuilt UF2 of the fork build (README documents the requirement and branch).
 
+- **Known bug: HID hot-plug does not work (2026-10-18, shelved by the user: "I'll live w/o hotplug for now").** Booting WITH the keyboard attached works (`keyboard attached: 09da:0260`, `HID K`). A keyboard plugged in after boot is never seen (`usb.core.find` count stays 0) and an unplug is never noticed (the device stays mounted, reads only time out, stuck keys stay down). Months ago (stock-style firmware, Port created in `board_init()`) hot-plug worked.
+  - Ruled out: the scanner logic. Lazy `usb_host.Port` creation after `usb_connected`, a liveness check with `usb.core.find(idVendor, idProduct)` every 250 ms, releasing all keys on loss: none changed anything, the host never reports the change. The Pico-PIO-USB source (`ports/raspberrypi/lib/Pico-PIO-USB/src/pio_usb_host.c`) detects connect/disconnect by line state in the core-1 SOF loop and looks fine.
+  - Prime suspect (unproven): fork commit `c8af9e7ef1` (empty `board_init()`, the host Port is created from Python after the VM is up). Next experiments: (1) run `tools/hotplug_test.py` (bare host loop, no KMK) with `scripts/run-on-board.sh` while `make connect` is CLOSED (a second reader on the tty swallows Ctrl-C/Ctrl-D and output; the first attempt was inconclusive); (2) build the fork with the original `board_init()` creating the Port and test hot-plug; if that fixes it, make the empty `board_init()` a build option, since the UART link needs the empty one.
+  - Workaround: replug the keyboard BEFORE (re)plugging the brain's USB-C, or reboot with Alt+Del on layer 1 after attaching it.
+
 - Unexplained: once, after trying the drive toggle, the brain hung and had to be replugged (2026-10-18). Not reproduced; if it comes back, capture the serial console around a `microcontroller.reset()` taken while the USB host is active (the toggle resets in HID mode, the old self-reset only happened in UART mode).
 
 ## Gotchas learned
