@@ -5,6 +5,9 @@ Branch: `serial-to-hid-mode` (from `master`). Project: CircuitPython + KMK firmw
 ## Current status (2026-10-18): UART link is DISABLED
 `UART_LINK_ENABLED = False` in `src/pie/auto_scanner.py`: the brain does not probe for the reader and runs as a plain USB host for a keyboard plugged into its USB-A (HID mode, `HID K` on the OLED). Reason: direct USB mode turned out fast enough after the 1 MHz OLED clock, `.mpy` precompiling and the `code.py` -> `pie/app.py` split, and it boots once (no probe, no self-reset). The whole UART path (ping probe, `UartScanner`, reader link, LED sync) is intact and verified on hardware (`UART K` within ~0.2 s with the reader attached): to use the two-board setup set `UART_LINK_ENABLED = True` and `make deploy`. Known cost of the enabled mode with no reader attached: two boots (probe 0.8 s, reset, then the host boot); open question: ~1.4 s between `Upstream` init and the first KMK scan in the HID boot (`usb_host.Port()` itself takes 0 ms). A `boot...` splash (`pie/splash.py`) shows on the OLED as soon as `code.py` starts (about 3 s after power-on).
 
+## Decisions: not pursued
+- **USB hub / mouse proxying** (the user's keyboard has a built-in 2-port hub; a mouse behind it could be forwarded raw to the PC through KMK's `pointer` HID device): decided on 2026-10-18 NOT to pursue, "probably never". Notes and the reasoning (one-thread blocking USB reads, ~80 Hz cursor, hid-host as the better place) are in `MOUSE.md`; do not start on it unprompted.
+
 ## Where this project is going
 `master` is a single-board prototype ("smartifier" for ordinary USB keyboards): it reads the USB keyboard itself through the board's USB-A port (PIO USB host), turns HID reports into a KMK virtual matrix (`src/pie/scanner.py`) and lets KMK do the fancy stuff (layers, combos, macros, tap-dance, jiggler, display). It stutters: USB host polling and KMK on one core do not mix well.
 
