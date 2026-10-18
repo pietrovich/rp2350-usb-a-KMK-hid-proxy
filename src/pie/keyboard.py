@@ -55,6 +55,7 @@ class UsbAnsiKeyboard(KMKKeyboard):
         self._scanner.set_leds(self._lock_status_observer.report)
         if not self._display is None:
             self._display.set_lock_status(status)
+            self._display.set_lock_leds(self._lock_status_observer.report)
 
     def on_jiggler_status_changed(self, status, count):
         if not self._display is None:

@@ -5,6 +5,7 @@ import time
 import displayio
 from . import splash
 from . import drive
+from . import icons
 from .tiletext import TileText, CELL_W, CELL_H
 from kmk.extensions.display.ssd1306 import SSD1306
 from kmk.extensions.display import Display as KmkDisplay
@@ -34,6 +35,7 @@ class Display(KmkDisplay):
         self._last_activity = 0
         self._last_state = None
         self._lock_status = '...'
+        self._lock_leds = 0  # HID LED bits from the PC: 1 Num, 2 Caps, 4 Scroll
         self._jiggler_enabled = False
         self._jiggler_taps_count = 0
         self._keys_pressed = 0
@@ -64,21 +66,24 @@ class Display(KmkDisplay):
         return self._ready
 
     def _build(self):
-        # 21 columns x 5 rows of 6x12 cells
+        # 21 columns x 5 rows of 6x12 cells; status icons (10x10) in the top-right corner, left to right:
+        # Num, Scroll, Caps | USB drive | keyboard | mode (direct USB / reader link)
         root = displayio.Group()
         w = CELL_W
         h = CELL_H
         TileText(root, 0, 0, 6, 'Layer:')
         self._f_layer = TileText(root, 7 * w, 0, 1)
-        self._f_link = TileText(root, 9 * w, 0, 6)
-        self._f_mods = TileText(root, 13 * w, 0, 8, right=True)
-        self._f_lock = TileText(root, 0, h, 12)
+        self._i_num = icons.Icon(root, 58, 1)
+        self._i_scroll = icons.Icon(root, 70, 1)
+        self._i_caps = icons.Icon(root, 82, 1)
+        self._i_drive = icons.Icon(root, 94, 1, icons.FLOPPY if drive.is_visible() else icons.BLANK)
+        self._i_kbd = icons.Icon(root, 106, 1)
+        self._i_mode = icons.Icon(root, 118, 1)
+        self._f_mods = TileText(root, 0, h, 8)
         self._f_jiggler = TileText(root, 13 * w, h, 8, right=True)
         self._f_pressed = TileText(root, 13 * w, 3 * h + 4, 8, right=True)
         self._f_uptime = TileText(root, 0, 4 * h + 4, 10)
         self._f_released = TileText(root, 13 * w, 4 * h + 4, 8, right=True)
-        # state of the USB drive as applied at this boot (changing it resets the board)
-        TileText(root, 0, 2 * h, 21, 'Drive: shown' if drive.is_visible() else 'Drive: hidden')
         self._root = root
         self.display.root_group = root
 
@@ -88,7 +93,7 @@ class Display(KmkDisplay):
         if now - self._lastRender > MIN_RENDER_INTERVAL and now - self._last_activity > IDLE_BEFORE_RENDER:
             link = self._link_fn() if self._link_fn is not None else ' '
             tenths = int(now * 10)
-            state = (layer, self._lock_status, tenths, self._keys_pressed, self._keys_released,
+            state = (layer, self._lock_leds, tenths, self._keys_pressed, self._keys_released,
                      self._mod_str, link, self._jiggler_enabled, self._jiggler_taps_count)
             if state == self._last_state:
                 return
@@ -99,15 +104,32 @@ class Display(KmkDisplay):
                 if self._root is None:
                     self._build()
                 self._f_layer.set(str(layer))
-                self._f_link.set(link)
+                leds = self._lock_leds
+                self._i_num.set(icons.NUM if leds & 1 else icons.BLANK)
+                self._i_scroll.set(icons.SCROLL if leds & 4 else icons.BLANK)
+                self._i_caps.set(icons.CAPS if leds & 2 else icons.BLANK)
+                self._set_link_icons(link)
                 self._f_mods.set(self._mod_str)
-                self._f_lock.set(str(self._lock_status))
                 self._f_jiggler.set(('* ' if self._jiggler_enabled else ' ') + str(self._jiggler_taps_count))
                 self._f_pressed.set(str(self._keys_pressed))
                 self._f_released.set(str(self._keys_released))
                 self._f_uptime.set('%d.%d' % (tenths // 10, tenths % 10))
             except BaseException as e:
                 traceback.print_exception(e)
+
+    def _set_link_icons(self, link):
+        # link_str: WAIT (reader not seen yet), UART / UART K / UART - (reader link, keyboard unknown / present /
+        # absent), HID K / HID - (keyboard on the brain's own USB-A, present / absent)
+        if link.startswith('HID'):
+            self._i_mode.set(icons.USB)
+        elif link == 'WAIT':
+            self._i_mode.set(icons.BLANK)
+        else:
+            self._i_mode.set(icons.LINK)
+        if link == 'WAIT':
+            self._i_kbd.set(icons.BLANK)
+        else:
+            self._i_kbd.set(icons.KBD if link.endswith(' K') else icons.KBD_OFF)
 
     def before_matrix_scan(self, sandbox):
         rendered = sandbox.active_layers[0] != self.prev_layer
@@ -123,6 +145,9 @@ class Display(KmkDisplay):
 
     def set_lock_status(self, status):
         self._lock_status = status
+
+    def set_lock_leds(self, mask):
+        self._lock_leds = mask
 
     def set_jiggler_status(self, status, count):
         self._jiggler_enabled = status
