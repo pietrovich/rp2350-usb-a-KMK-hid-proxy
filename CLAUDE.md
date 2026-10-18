@@ -2,6 +2,9 @@
 
 Branch: `serial-to-hid-mode` (from `master`). Project: CircuitPython + KMK firmware for the Waveshare RP2350-USB-A.
 
+## Current status (2026-10-18): UART link is DISABLED
+`UART_LINK_ENABLED = False` in `src/pie/auto_scanner.py`: the brain does not probe for the reader and runs as a plain USB host for a keyboard plugged into its USB-A (HID mode, `HID K` on the OLED). Reason: direct USB mode turned out fast enough after the 1 MHz OLED clock, `.mpy` precompiling and the `code.py` -> `pie/app.py` split, and it boots once (no probe, no self-reset). The whole UART path (ping probe, `UartScanner`, reader link, LED sync) is intact and verified on hardware (`UART K` within ~0.2 s with the reader attached): to use the two-board setup set `UART_LINK_ENABLED = True` and `make deploy`. Known cost of the enabled mode with no reader attached: two boots (probe 0.8 s, reset, then the host boot); open question: ~1.4 s between `Upstream` init and the first KMK scan in the HID boot (`usb_host.Port()` itself takes 0 ms). A `boot...` splash (`pie/splash.py`) shows on the OLED as soon as `code.py` starts (about 3 s after power-on).
+
 ## Where this project is going
 `master` is a single-board prototype ("smartifier" for ordinary USB keyboards): it reads the USB keyboard itself through the board's USB-A port (PIO USB host), turns HID reports into a KMK virtual matrix (`src/pie/scanner.py`) and lets KMK do the fancy stuff (layers, combos, macros, tap-dance, jiggler, display). It stutters: USB host polling and KMK on one core do not mix well.
 
@@ -33,7 +36,7 @@ For development before the two-board cable setup exists, the hid-host's default 
 After deploying, do a hard restart (USB replug) of the brain: after a soft reload the reader lost power/stopped talking and had to be reconnected.
 
 ## How the existing code works (src/)
-- `code.py`: thin wrapper (sets `sys.path`, imports `pie.app`, calls `pKbd.go()`) so the setup gets precompiled. `pie/app.py`: builds `UsbAnsiKeyboard`, adds KMK modules (Layers, Combos, Macros, TapDance), defines macros/combos/keymap (2 layers, 6x21 each), then `pKbd.go()`.
+- `code.py`: thin wrapper (sets `sys.path`, shows the `pie/splash.py` "boot..." message on the OLED, imports `pie.app`, calls `pKbd.go()`) so the setup gets precompiled. `pie/app.py`: builds `UsbAnsiKeyboard`, adds KMK modules (Layers, Combos, Macros, TapDance), defines macros/combos/keymap (2 layers, 6x21 each), then `pKbd.go()`.
 - `boot.py`: `kmk.bootcfg` (USB id, storage on, no midi/mouse, autoreload off).
 - `pie/keyboard.py`: `UsbAnsiKeyboard(KMKKeyboard)` - sets `self.matrix = UartScanner()`, display + lock-status extension + scroll jiggler module.
 - `pie/scanner.py`: `UKbdScanner(kmk.scanners.Scanner)`. KMK calls `scan_for_changes()` in its main loop; it must return one `keypad.Event(key_number, pressed)` or `None`, quickly and without blocking. Current implementation reads the USB keyboard via `pie/upstream.py`, diffs boot reports against known state and queues events (releases first). The USB host scanner of `master`, now the HID fallback of `AutoScanner` (prints removed, keyboard search rate-limited to 2/s, `usb_host.Port` created once in `Upstream`).

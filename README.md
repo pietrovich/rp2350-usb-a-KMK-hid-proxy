@@ -1,5 +1,13 @@
 # board firmware
 
+## Current mode
+
+The reader (UART) link is **disabled**: `UART_LINK_ENABLED = False` in `src/pie/auto_scanner.py`, so the board acts
+as a USB host for a keyboard plugged straight into its USB-A port. To use the two-board setup (hid-host reader on the
+cable) set it to `True` and run `make deploy`. Deploy: `make deploy` (own files, `pie/` precompiled to `.mpy`),
+`make deploy-full` (also `kmk/` and `lib/`, after adding a library), `make connect` for the serial console; see
+`Makefile`, `scripts/` and `.env`.
+
 ## Required: custom CircuitPython build (branch `ws_rp2350_usb_a_UART_VIA_USB`)
 
 This project needs the fork <https://github.com/pietrovich/circuitpython.git>, branch
