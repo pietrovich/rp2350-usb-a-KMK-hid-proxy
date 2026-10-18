@@ -43,6 +43,7 @@ class Display(KmkDisplay):
         self._mods = 0
         self._mod_str = ' '
         self._link_fn = None
+        self._stats_fn = None
         try:
             splash.hide()  # frees the I2C pins used by the early boot message
             i2c = busio.I2C(splash.I2C_SCL, splash.I2C_SDA, frequency=I2C_FREQUENCY)
@@ -66,21 +67,24 @@ class Display(KmkDisplay):
         return self._ready
 
     def _build(self):
-        # 21 columns x 5 rows of 6x12 cells; status icons (10x10) in the top-right corner, left to right:
-        # Num, Scroll, Caps | USB drive | keyboard | mode (direct USB / reader link)
+        # 21 columns x 5 rows of 6x12 cells. Top row: layer tile at the left (inverted above layer 0), status icons
+        # (12x12, 1 px apart) at the right: Num, Scroll, Caps | USB drive | keyboard | mode (USB plug / reader link)
         root = displayio.Group()
         w = CELL_W
         h = CELL_H
-        TileText(root, 0, 0, 6, 'Layer:')
-        self._f_layer = TileText(root, 7 * w, 0, 1)
-        self._i_num = icons.Icon(root, 58, 1)
-        self._i_scroll = icons.Icon(root, 70, 1)
-        self._i_caps = icons.Icon(root, 82, 1)
-        self._i_drive = icons.Icon(root, 94, 1, icons.FLOPPY if drive.is_visible() else icons.BLANK)
-        self._i_kbd = icons.Icon(root, 106, 1)
-        self._i_mode = icons.Icon(root, 118, 1)
+        self._i_layer = icons.Icon(root, 0, 0, icons.DIGIT)
+        x = 128 - (6 * (icons.ICON_W + 1) - 1)
+        step = icons.ICON_W + 1
+        self._i_num = icons.Icon(root, x, 0)
+        self._i_scroll = icons.Icon(root, x + step, 0)
+        self._i_caps = icons.Icon(root, x + 2 * step, 0)
+        self._i_drive = icons.Icon(root, x + 3 * step, 0, icons.FLOPPY if drive.is_visible() else icons.BLANK)
+        self._i_kbd = icons.Icon(root, x + 4 * step, 0)
+        self._i_mode = icons.Icon(root, x + 5 * step, 0)
         self._f_mods = TileText(root, 0, h, 8)
-        self._f_jiggler = TileText(root, 13 * w, h, 8, right=True)
+        self._f_jiggler = TileText(root, 13 * w, h + 2, 8, right=True)
+        self._f_wpm = TileText(root, 0, 2 * h, 10)
+        self._f_words = TileText(root, 0, 3 * h, 10)
         self._f_pressed = TileText(root, 13 * w, 3 * h + 4, 8, right=True)
         self._f_uptime = TileText(root, 0, 4 * h + 4, 10)
         self._f_released = TileText(root, 13 * w, 4 * h + 4, 8, right=True)
@@ -93,8 +97,9 @@ class Display(KmkDisplay):
         if now - self._lastRender > MIN_RENDER_INTERVAL and now - self._last_activity > IDLE_BEFORE_RENDER:
             link = self._link_fn() if self._link_fn is not None else ' '
             tenths = int(now * 10)
+            stats = self._stats_fn() if self._stats_fn is not None else (0, 0)
             state = (layer, self._lock_leds, tenths, self._keys_pressed, self._keys_released,
-                     self._mod_str, link, self._jiggler_enabled, self._jiggler_taps_count)
+                     self._mod_str, link, self._jiggler_enabled, self._jiggler_taps_count, stats)
             if state == self._last_state:
                 return
             self._last_state = state
@@ -103,7 +108,8 @@ class Display(KmkDisplay):
             try:
                 if self._root is None:
                     self._build()
-                self._f_layer.set(str(layer))
+                self._i_layer.set(icons.DIGIT + (layer if layer < 10 else 9))
+                self._i_layer.set_inverted(layer > 0)
                 leds = self._lock_leds
                 self._i_num.set(icons.NUM if leds & 1 else icons.BLANK)
                 self._i_scroll.set(icons.SCROLL if leds & 4 else icons.BLANK)
@@ -111,6 +117,8 @@ class Display(KmkDisplay):
                 self._set_link_icons(link)
                 self._f_mods.set(self._mod_str)
                 self._f_jiggler.set(('* ' if self._jiggler_enabled else ' ') + str(self._jiggler_taps_count))
+                self._f_wpm.set('WPM %d' % stats[0])
+                self._f_words.set('Words %d' % stats[1])
                 self._f_pressed.set(str(self._keys_pressed))
                 self._f_released.set(str(self._keys_released))
                 self._f_uptime.set('%d.%d' % (tenths // 10, tenths % 10))
@@ -142,6 +150,9 @@ class Display(KmkDisplay):
 
     def set_link_source(self, fn):
         self._link_fn = fn
+
+    def set_stats_source(self, fn):
+        self._stats_fn = fn  # () -> (wpm, words)
 
     def set_lock_status(self, status):
         self._lock_status = status

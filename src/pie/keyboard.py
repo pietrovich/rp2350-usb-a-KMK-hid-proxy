@@ -11,6 +11,7 @@ from .display import Display
 from .keymap import ansi104keys_stub, ansi104coord
 from .lock_status import PrintLockStatus
 from .scroll_jiggler import ScrollJiggler
+from .typing_stats import TypingStats
 
 from kmk.utils import Debug
 
@@ -26,6 +27,7 @@ class UsbAnsiKeyboard(KMKKeyboard):
         self._lock_status_observer = None
         self._scanner = None
         self._jiggler = None
+        self._typing_stats = None
 
         self.init()
 
@@ -36,11 +38,15 @@ class UsbAnsiKeyboard(KMKKeyboard):
         self.matrix.on_change(self.on_matrix_change)
         print('UsbAnsiKeyboard: auto mode (UART link or direct USB keyboard)')
 
+        self._typing_stats = TypingStats()
+        self.modules.append(self._typing_stats)
+
         display = Display()
         if display.is_ready():
             self._display = display
             self.extensions.append(display)
             display.set_link_source(lambda: self._scanner.link_str)
+            display.set_stats_source(self._typing_stats.snapshot)
 
         self._lock_status_observer = PrintLockStatus(self._display)
         self.extensions.append(self._lock_status_observer)
@@ -66,6 +72,11 @@ class UsbAnsiKeyboard(KMKKeyboard):
             return
         self._display.set_counters(self._scanner.pressed_keys_count, self._scanner.released_keys_count)
         self._display.set_mods(self._scanner.mods, self._scanner.mod_str)
+
+    @property
+    def typing_stats(self):
+        """WPM / word counters; typing_stats.reset() zeroes them."""
+        return self._typing_stats
 
     @property
     def jiggler(self):
