@@ -8,6 +8,7 @@ check_board() {
   local marker="$BOARD_MOUNT/boot_out.txt"
   if [ ! -f "$marker" ]; then
     echo "Doesn't look like rp2350-usb-a is connected ($marker not found)"
+    echo "(the USB drive may be hidden: double tap Break on layer 1, or run 'make drive-show')"
     exit 1
   fi
   # boot_out.txt has CRLF line endings, strip the CR before comparing
