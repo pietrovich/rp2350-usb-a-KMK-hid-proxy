@@ -14,6 +14,8 @@ debug = Debug('pie.display')
 debug.enabled = False
 
 I2C_FREQUENCY = splash.I2C_FREQUENCY
+# SSD1306 contrast, 0.0 .. 1.0 (the panel is 1-bit, so there is no per-field gray; this dims everything at once)
+BRIGHTNESS = 0.2
 # The screen is built once from fixed-position TileText fields (see tiletext.py); a redraw only rewrites the
 # characters that changed, so it costs ~0.5 ms and displayio sends a few dozen bytes. Measured on the previous
 # Label based version: 3-4 ms per redraw (spikes to 30 ms), I2C refresh of the dirty area only ~0.25 ms, raw
@@ -49,7 +51,7 @@ class Display(KmkDisplay):
                 dim_time=5,
                 dim_target=0.1,
                 off_time=120,
-                brightness=0.5,
+                brightness=BRIGHTNESS,
                 entries=[],  # we draw our own TileGrids, KMK's Label based entries are not used
             )
             self._ready = True
