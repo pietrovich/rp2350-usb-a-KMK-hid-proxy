@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help deploy deploy-full deploy-src connect run oled-test drive-show drive-hide
+.PHONY: help deploy deploy-full deploy-src connect run oled-test oled-icons-test drive-show drive-hide
 
 help:
 	@echo "make deploy      - precompile pie/ to .mpy and copy our own files (boot.py, code.py, pie/...) to the board"
@@ -34,3 +34,6 @@ drive-show:
 
 drive-hide:
 	@scripts/drive.sh hide
+
+oled-icons-test:
+	@scripts/run-on-board.sh tools/oled_icons_test.py
