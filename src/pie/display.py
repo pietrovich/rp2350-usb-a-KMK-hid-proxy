@@ -93,20 +93,19 @@ class Display(KmkDisplay):
         self._i_mode = icons.Icon(root, x + 5 * step, 0)
         self._f_mods = TileText(root, 0, h, 8)
         self._f_jiggler = TileText(root, 13 * w, h + 2, 8, right=True)
-        # WPM and words share one row; labels are static, numbers have fixed right-aligned fields
-        TileText(root, 0, 3 * h + 4, 3, 'WPM')
-        self._f_wpm = TileText(root, 4 * w, 3 * h + 4, 3, right=True)
-        TileText(root, 9 * w, 3 * h + 4, 5, 'Words')
-        self._f_words = TileText(root, 15 * w, 3 * h + 4, 6, right=True)
+        # WPM/words without labels: a fixed 3-char WPM field, a slash, then the word count; keys pressed at the right
+        self._f_wpm = TileText(root, 0, 3 * h + 4, 3, right=True)
+        TileText(root, 3 * w, 3 * h + 4, 1, '/')
+        self._f_words = TileText(root, 4 * w, 3 * h + 4, 7)
+        self._f_pressed = TileText(root, 13 * w, 3 * h + 4, 8, right=True)
         # lag row: 2 s average and the three worst spikes, in ms
         TileText(root, 0, 2 * h + 2, 3, 'avg')
         self._f_lag_avg = TileText(root, 3 * w, 2 * h + 2, 4, right=True)
         TileText(root, 8 * w, 2 * h + 2, 3, 'max')
         self._f_lag_spikes = [TileText(root, (12 + 3 * i) * w, 2 * h + 2, 3, right=True) for i in range(3)]
-        # bottom row: uptime, keys pressed, keys released
-        self._f_uptime = TileText(root, 0, 4 * h + 4, 7)
-        self._f_pressed = TileText(root, 7 * w, 4 * h + 4, 7, right=True)
-        self._f_released = TileText(root, 14 * w, 4 * h + 4, 7, right=True)
+        # bottom row: uptime, keys released
+        self._f_uptime = TileText(root, 0, 4 * h + 4, 10)
+        self._f_released = TileText(root, 13 * w, 4 * h + 4, 8, right=True)
         self._root = root
         self.display.root_group = root
 
