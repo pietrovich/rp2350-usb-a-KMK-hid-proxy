@@ -66,6 +66,15 @@ class Display(KmkDisplay):
     def is_ready(self):
         return self._ready
 
+    def during_bootup(self, keyboard):
+        super().during_bootup(keyboard)
+        # displayio's default is a background refresh up to 60 times a second; its blocking I2C write could land in
+        # the middle of a key event. Refresh by hand from render(), only when something changed and the keys are idle.
+        try:
+            self.display.display.auto_refresh = False
+        except Exception as e:
+            print('OLED auto_refresh error ', e, type(e))
+
     def _build(self):
         # 21 columns x 5 rows of 6x12 cells. Top row: layer tile at the left (inverted above layer 0), status icons
         # (12x12, 1 px apart) at the right: Num, Scroll, Caps | USB drive | keyboard | mode (USB plug / reader link)
@@ -126,6 +135,7 @@ class Display(KmkDisplay):
                 self._f_pressed.set(str(self._keys_pressed))
                 self._f_released.set(str(self._keys_released))
                 self._f_uptime.set('%d.%d' % (tenths // 10, tenths % 10))
+                self.display.display.refresh()
             except BaseException as e:
                 traceback.print_exception(e)
 
