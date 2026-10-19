@@ -27,7 +27,10 @@ BRIGHTNESS = 0.2
 # seconds.
 IDLE_BEFORE_RENDER = 0.05
 MIN_RENDER_INTERVAL = 0.1
-# Buffered mode: the tile fields are not even touched while typing (the OLED is only updated once the keyboard has been
+# Indicators (layer, Num/Scroll/Caps, modifiers, jiggler, link icons) are not held back by the idle rules below: they
+# are checked every INDICATOR_INTERVAL seconds and drawn when they changed. Only the numbers wait for the idle time.
+INDICATOR_INTERVAL = 0.05
+# Buffered mode: the number fields are not even touched while typing (they are only updated once the keyboard has been
 # idle, i.e. no matrix event and no HID report sent to the PC, for BUFFERED_IDLE seconds), so the I2C write can never
 # collide with input. Price: the screen freezes during active typing and catches up BUFFERED_IDLE s after the last key.
 # Set BUFFERED = False for the old behaviour (draw whenever the keys were idle for IDLE_BEFORE_RENDER).
@@ -47,6 +50,9 @@ class Display(KmkDisplay):
         self._last_activity = self._lastRender
         self._idle_ms = int((BUFFERED_IDLE if BUFFERED else IDLE_BEFORE_RENDER) * 1000)
         self._min_render_ms = int(MIN_RENDER_INTERVAL * 1000)
+        self._ind_ms = int(INDICATOR_INTERVAL * 1000)
+        self._last_ind_check = self._lastRender
+        self._last_ind_state = None
         self._gc_done = False
         self._last_state = None
         self._lock_status = '...'
@@ -123,45 +129,57 @@ class Display(KmkDisplay):
 
     def render(self, layer):
         now = ticks_ms()
+        dirty = False
+        try:
+            if self._root is None:
+                self._build()
 
-        if ticks_diff(now, self._lastRender) > self._min_render_ms and ticks_diff(now, self._last_activity) > self._idle_ms:
-            if GC_ON_IDLE and BUFFERED and not self._gc_done:
-                self._gc_done = True
-                gc.collect()
-                return
-            link = self._link_fn() if self._link_fn is not None else ' '
-            tenths = int(time.monotonic() * 10)
-            stats = self._stats_fn() if self._stats_fn is not None else (0, 0)
-            lag = self._lag_fn() if self._lag_fn is not None else ('-', '', '', '')
-            state = (layer, self._lock_leds, tenths, self._keys_pressed, self._keys_released,
-                     self._mod_str, link, self._jiggler_enabled, self._jiggler_taps_count, stats, lag)
-            if state == self._last_state:
-                return
-            self._last_state = state
-            self._lastRender = now
-            self.timer_start = ticks_ms()
-            try:
-                if self._root is None:
-                    self._build()
-                self._i_layer.set(icons.DIGIT + (layer if layer < 10 else 9))
-                self._i_layer.set_inverted(layer > 0)
-                leds = self._lock_leds
-                self._i_num.set(icons.NUM if leds & 1 else icons.BLANK)
-                self._i_scroll.set(icons.SCROLL if leds & 4 else icons.BLANK)
-                self._i_caps.set(icons.CAPS if leds & 2 else icons.BLANK)
-                self._set_link_icons(link)
-                self._f_mods.set(self._mod_str)
-                self._f_jiggler.set(('* ' if self._jiggler_enabled else ' ') + str(self._jiggler_taps_count))
-                self._f_wpm.set(str(stats[0]))
-                self._f_words.set(str(stats[1]))
-                for i in range(4):
-                    self._f_lag[i].set(lag[i])
-                self._f_pressed.set(str(self._keys_pressed))
-                self._f_released.set(str(self._keys_released))
-                self._f_uptime.set('%d.%d' % (tenths // 10, tenths % 10))
+            # indicators (layer, lock LEDs, modifiers, jiggler, link icons): no idle requirement, looked at every
+            # INDICATOR_INTERVAL; only the tiles that changed are rewritten, so the refresh is tiny
+            if ticks_diff(now, self._last_ind_check) > self._ind_ms:
+                self._last_ind_check = now
+                link = self._link_fn() if self._link_fn is not None else ' '
+                ind = (layer, self._lock_leds, self._mod_str, link, self._jiggler_enabled, self._jiggler_taps_count)
+                if ind != self._last_ind_state:
+                    self._last_ind_state = ind
+                    self._i_layer.set(icons.DIGIT + (layer if layer < 10 else 9))
+                    self._i_layer.set_inverted(layer > 0)
+                    leds = self._lock_leds
+                    self._i_num.set(icons.NUM if leds & 1 else icons.BLANK)
+                    self._i_scroll.set(icons.SCROLL if leds & 4 else icons.BLANK)
+                    self._i_caps.set(icons.CAPS if leds & 2 else icons.BLANK)
+                    self._set_link_icons(link)
+                    self._f_mods.set(self._mod_str)
+                    self._f_jiggler.set(('* ' if self._jiggler_enabled else ' ') + str(self._jiggler_taps_count))
+                    dirty = True
+
+            # numbers (counters, WPM, lag, uptime): wait for the keyboard to be idle (see BUFFERED)
+            if ticks_diff(now, self._lastRender) > self._min_render_ms and ticks_diff(now, self._last_activity) > self._idle_ms:
+                if GC_ON_IDLE and BUFFERED and not self._gc_done:
+                    self._gc_done = True
+                    gc.collect()
+                else:
+                    tenths = int(time.monotonic() * 10)
+                    stats = self._stats_fn() if self._stats_fn is not None else (0, 0)
+                    lag = self._lag_fn() if self._lag_fn is not None else ('-', '', '', '')
+                    state = (tenths, self._keys_pressed, self._keys_released, stats, lag)
+                    if state != self._last_state:
+                        self._last_state = state
+                        self._lastRender = now
+                        self._f_wpm.set(str(stats[0]))
+                        self._f_words.set(str(stats[1]))
+                        for i in range(4):
+                            self._f_lag[i].set(lag[i])
+                        self._f_pressed.set(str(self._keys_pressed))
+                        self._f_released.set(str(self._keys_released))
+                        self._f_uptime.set('%d.%d' % (tenths // 10, tenths % 10))
+                        dirty = True
+
+            if dirty:
+                self.timer_start = ticks_ms()
                 self.display.display.refresh()
-            except BaseException as e:
-                traceback.print_exception(e)
+        except BaseException as e:
+            traceback.print_exception(e)
 
     def _set_link_icons(self, link):
         # link_str: WAIT (reader not seen yet), UART / UART K / UART - (reader link, keyboard unknown / present /
@@ -183,8 +201,6 @@ class Display(KmkDisplay):
 
         if not rendered:
             self.render(self.prev_layer)
-        else:
-            self._lastRender = ticks_ms()
 
     def before_hid_send(self, sandbox):
         # runs every loop pass; hid_pending is set when a report is about to go out (misses reports queued later in
