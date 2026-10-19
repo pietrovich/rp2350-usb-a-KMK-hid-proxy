@@ -98,11 +98,8 @@ class Display(KmkDisplay):
         TileText(root, 3 * w, 3 * h + 4, 1, '/')
         self._f_words = TileText(root, 4 * w, 3 * h + 4, 7)
         self._f_pressed = TileText(root, 13 * w, 3 * h + 4, 8, right=True)
-        # lag row: 2 s average and the three worst spikes, in ms
-        TileText(root, 0, 2 * h + 2, 3, 'avg')
-        self._f_lag_avg = TileText(root, 3 * w, 2 * h + 2, 4, right=True)
-        TileText(root, 8 * w, 2 * h + 2, 3, 'max')
-        self._f_lag_spikes = [TileText(root, (12 + 3 * i) * w, 2 * h + 2, 3, right=True) for i in range(3)]
+        # lag row: four numbers (see lag_stats.py for what they are), 4 columns each, 1 apart, no labels
+        self._f_lag = [TileText(root, 5 * i * w, 2 * h + 2, 4, right=True) for i in range(4)]
         # bottom row: uptime, keys released
         self._f_uptime = TileText(root, 0, 4 * h + 4, 10)
         self._f_released = TileText(root, 13 * w, 4 * h + 4, 8, right=True)
@@ -116,7 +113,7 @@ class Display(KmkDisplay):
             link = self._link_fn() if self._link_fn is not None else ' '
             tenths = int(now * 10)
             stats = self._stats_fn() if self._stats_fn is not None else (0, 0)
-            lag = self._lag_fn() if self._lag_fn is not None else (-1, 0, 0, 0)
+            lag = self._lag_fn() if self._lag_fn is not None else ('-', '', '', '')
             state = (layer, self._lock_leds, tenths, self._keys_pressed, self._keys_released,
                      self._mod_str, link, self._jiggler_enabled, self._jiggler_taps_count, stats, lag)
             if state == self._last_state:
@@ -138,10 +135,8 @@ class Display(KmkDisplay):
                 self._f_jiggler.set(('* ' if self._jiggler_enabled else ' ') + str(self._jiggler_taps_count))
                 self._f_wpm.set(str(stats[0]))
                 self._f_words.set(str(stats[1]))
-                avg = lag[0]
-                self._f_lag_avg.set('-' if avg < 0 else '%d.%d' % (min(avg, 999) // 10, min(avg, 999) % 10))
-                for i in range(3):
-                    self._f_lag_spikes[i].set(str(min(lag[1 + i], 99)))
+                for i in range(4):
+                    self._f_lag[i].set(lag[i])
                 self._f_pressed.set(str(self._keys_pressed))
                 self._f_released.set(str(self._keys_released))
                 self._f_uptime.set('%d.%d' % (tenths // 10, tenths % 10))

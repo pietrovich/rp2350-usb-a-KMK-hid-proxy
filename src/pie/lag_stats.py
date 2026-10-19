@@ -2,12 +2,15 @@
 # HID report for it has been handed to USB. Only what the brain itself does is visible (KMK processing, modules, the
 # HID send); the keyboard/reader side and the PC's USB polling are not. Events whose report is not sent in the same
 # loop pass (combos, tap-dance, held-back keys) are skipped: their delay is intentional, not lag.
-# Counted in events (a press and a release are two), not in time, so a pause in typing changes nothing:
-#   average = mean of the last RING_SIZE samples (running sum, O(1) per event)
-#   spikes  = the three largest of the last RING_SIZE * SPIKE_AGE_K samples. Three slots (value + position in the
-#             sample buffer) are compared with every new sample; a slot whose sample gets overwritten is dropped and
-#             the slots are refilled by one pass over the buffer, done lazily from snapshot() (the display calls it
-#             while the keys are idle), never inside the key path.
+# Counted in events (a press and a release are two), not in time, so a pause in typing changes nothing. Two
+# alternative views, LAG_MODE picks the one that runs (the other costs nothing); both give four OLED fields:
+#   'percentiles': PERCENTILES (three, ascending) and the maximum over the last PERCENTILE_WINDOW samples. A histogram
+#                  with one counter per millisecond (0..99, the last one means 99+) is updated per event, the
+#                  percentiles are read off it from snapshot() (the display calls it while the keys are idle).
+#   'spikes':      average of the last RING_SIZE samples (running sum) and the three largest of the last
+#                  RING_SIZE * SPIKE_AGE_K samples. Three slots (value + position in the sample buffer) are compared
+#                  with every new sample; a slot whose sample gets overwritten is dropped and the slots are refilled
+#                  by one pass over the buffer, lazily from snapshot(), never inside the key path.
 # Resolution is supervisor.ticks_ms(), i.e. 1 ms.
 from array import array
 from supervisor import ticks_ms
@@ -15,31 +18,95 @@ from supervisor import ticks_ms
 from kmk.kmktime import ticks_diff
 from kmk.modules import Module
 
-RING_SIZE = 256  # samples in the average
+LAG_MODE = 'percentiles'  # 'percentiles' or 'spikes'
+
+PERCENTILES = (50, 95, 99)  # exactly three, ascending; the fourth field is always the maximum
+PERCENTILE_WINDOW = 1024  # samples in the percentile view
+
+RING_SIZE = 256  # samples in the average ('spikes' view)
 SPIKE_AGE_K = 4  # a spike stays for RING_SIZE * SPIKE_AGE_K events
+
 _SIZE = RING_SIZE * SPIKE_AGE_K
 _MAX_LAG = 65535
+_BINS = 100  # histogram bins: 0..98 ms, the last one is 99+
+
+
+def _ms(v):
+    return str(v) if v < _BINS - 1 else '99+'
 
 
 class LagStats(Module):
     def __init__(self):
-        self._buf = array('H', [0]) * _SIZE
-        self._head = 0  # where the next sample goes
-        self._count = 0  # samples stored, up to _SIZE
-        self._sum = 0  # sum of the newest min(_count, RING_SIZE) samples
-        self._sv = [-1, -1, -1]  # spike values, -1 = empty slot
-        self._si = [-1, -1, -1]  # their positions in _buf
-        self._rescan = False
         self._t0 = -1
         self._armed = False
+        self._head = 0  # where the next sample goes
+        self._count = 0  # samples stored
+        if LAG_MODE == 'percentiles':
+            self._size = PERCENTILE_WINDOW
+            self._buf = array('B', [0]) * PERCENTILE_WINDOW
+            self._bins = [0] * _BINS
+            self._add = self._add_hist
+            self.snapshot = self._snapshot_hist
+        else:
+            self._size = _SIZE
+            self._buf = array('H', [0]) * _SIZE
+            self._sum = 0  # sum of the newest min(_count, RING_SIZE) samples
+            self._sv = [-1, -1, -1]  # spike values, -1 = empty slot
+            self._si = [-1, -1, -1]  # their positions in _buf
+            self._rescan = False
+            self._add = self._add_spikes
+            self.snapshot = self._snapshot_spikes
 
     def reset(self):
-        """Forget the average and the spikes (to be bound to a hotkey)."""
+        """Forget all samples (to be bound to a hotkey)."""
         self._head = 0
         self._count = 0
-        self._sum = 0
-        self._clear_spikes()
-        self._rescan = False
+        if LAG_MODE == 'percentiles':
+            for v in range(_BINS):
+                self._bins[v] = 0
+        else:
+            self._sum = 0
+            self._clear_spikes()
+            self._rescan = False
+
+    # --- percentiles ---
+
+    def _add_hist(self, lag):
+        if lag >= _BINS:
+            lag = _BINS - 1
+        i = self._head
+        bins = self._bins
+        if self._count >= PERCENTILE_WINDOW:
+            bins[self._buf[i]] -= 1  # the sample about to be overwritten leaves the window
+        else:
+            self._count += 1
+        self._buf[i] = lag
+        bins[lag] += 1
+        self._head = (i + 1) % PERCENTILE_WINDOW
+
+    def _snapshot_hist(self):
+        """Four strings for the OLED: the percentiles and the maximum (nearest rank); '-' before the first sample."""
+        n = self._count
+        if not n:
+            return ('-', '', '', '')
+        bins = self._bins
+        ranks = [(n * p + 99) // 100 for p in PERCENTILES]
+        out = ['', '', '', '']
+        k = 0
+        cum = 0
+        top = 0
+        for v in range(_BINS):
+            c = bins[v]
+            if c:
+                cum += c
+                top = v
+                while k < 3 and cum >= ranks[k]:
+                    out[k] = _ms(v)
+                    k += 1
+        out[3] = _ms(top)
+        return tuple(out)
+
+    # --- average and three spikes ---
 
     def _clear_spikes(self):
         for k in range(3):
@@ -50,15 +117,16 @@ class LagStats(Module):
         # replace the smallest slot (the oldest of equal ones, so ties keep the newest sample) if lag is not smaller
         sv = self._sv
         si = self._si
+        size = self._size
         m = 0
         for k in (1, 2):
-            if sv[k] < sv[m] or (sv[k] == sv[m] and (i - si[k]) % _SIZE > (i - si[m]) % _SIZE):
+            if sv[k] < sv[m] or (sv[k] == sv[m] and (i - si[k]) % size > (i - si[m]) % size):
                 m = k
         if lag >= sv[m]:
             sv[m] = lag
             si[m] = i
 
-    def _add(self, lag):
+    def _add_spikes(self, lag):
         if lag > _MAX_LAG:
             lag = _MAX_LAG
         i = self._head
@@ -77,8 +145,8 @@ class LagStats(Module):
             self._count += 1
         self._insert(lag, i)
 
-    def snapshot(self):
-        """(average in tenths of ms or -1 when nothing was measured yet, biggest, second, third spike)."""
+    def _snapshot_spikes(self):
+        """Four strings for the OLED: the average in ms (one decimal) and the three biggest spikes."""
         if self._rescan:
             self._rescan = False
             self._clear_spikes()
@@ -96,7 +164,10 @@ class LagStats(Module):
         if a < b:
             a, b = b, a
         n = self._count if self._count < RING_SIZE else RING_SIZE
-        return (self._sum * 10 // n if n else -1, a if a > 0 else 0, b if b > 0 else 0, c if c > 0 else 0)
+        if not n:
+            return ('-', '', '', '')
+        avg = min(self._sum * 10 // n, 999)
+        return ('%d.%d' % (avg // 10, avg % 10), _ms(max(a, 0)), _ms(max(b, 0)), _ms(max(c, 0)))
 
     def after_matrix_scan(self, keyboard):
         self._t0 = ticks_ms() if keyboard.matrix_update else -1
