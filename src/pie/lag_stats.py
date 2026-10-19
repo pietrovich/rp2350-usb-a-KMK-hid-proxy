@@ -12,6 +12,7 @@
 #                  with every new sample; a slot whose sample gets overwritten is dropped and the slots are refilled
 #                  by one pass over the buffer, lazily from snapshot(), never inside the key path.
 # Resolution is supervisor.ticks_ms(), i.e. 1 ms.
+import gc
 from array import array
 from supervisor import ticks_ms
 
@@ -26,6 +27,12 @@ PERCENTILE_WINDOW = 1024  # samples in the percentile view
 RING_SIZE = 256  # samples in the average ('spikes' view)
 SPIKE_AGE_K = 4  # a spike stays for RING_SIZE * SPIKE_AGE_K events
 
+# Diagnostics: a lag above SLOW_PRINT_MS is printed over the serial console with the free heap before and after it (a
+# jump up means a garbage collection ran inside the event: that was the source of the ~28 ms spikes), the queue length
+# and the uptime (ticks_ms starts at about 536811 s). None = off. The heap is read before the timer starts and after
+# it stops, so it is not in the lag numbers, but gc.mem_free() is slow, so keep it off normally.
+SLOW_PRINT_MS = None
+
 _SIZE = RING_SIZE * SPIKE_AGE_K
 _MAX_LAG = 65535
 _BINS = 100  # histogram bins: 0..98 ms, the last one is 99+
@@ -38,6 +45,7 @@ def _ms(v):
 class LagStats(Module):
     def __init__(self):
         self._t0 = -1
+        self._free0 = 0
         self._armed = False
         self._head = 0  # where the next sample goes
         self._count = 0  # samples stored
@@ -170,6 +178,8 @@ class LagStats(Module):
         return ('%d.%d' % (avg // 10, avg % 10), _ms(max(a, 0)), _ms(max(b, 0)), _ms(max(c, 0)))
 
     def after_matrix_scan(self, keyboard):
+        if SLOW_PRINT_MS is not None:
+            self._free0 = gc.mem_free() if keyboard.matrix_update else 0
         self._t0 = ticks_ms() if keyboard.matrix_update else -1
 
     def before_hid_send(self, keyboard):
@@ -178,7 +188,11 @@ class LagStats(Module):
     def after_hid_send(self, keyboard):
         if self._armed:
             self._armed = False
-            self._add(ticks_diff(ticks_ms(), self._t0))
+            lag = ticks_diff(ticks_ms(), self._t0)
+            self._add(lag)
+            if SLOW_PRINT_MS is not None and lag > SLOW_PRINT_MS:
+                print('SLOW %d ms at %d s: free %d -> %d, queue %d' % (
+                    lag, ticks_ms() // 1000, self._free0, gc.mem_free(), len(keyboard.matrix_update_queue)))
 
     def during_bootup(self, keyboard):
         return
