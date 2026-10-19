@@ -1,6 +1,7 @@
 import board
 import busio
 import traceback
+import gc
 import time
 import displayio
 from . import splash
@@ -11,6 +12,7 @@ from kmk.extensions.display.ssd1306 import SSD1306
 from kmk.extensions.display import Display as KmkDisplay
 from kmk.utils import Debug
 from supervisor import ticks_ms
+from kmk.kmktime import ticks_add, ticks_diff
 
 debug = Debug('pie.display')
 debug.enabled = False
@@ -25,14 +27,27 @@ BRIGHTNESS = 0.2
 # seconds.
 IDLE_BEFORE_RENDER = 0.05
 MIN_RENDER_INTERVAL = 0.1
+# Buffered mode: the tile fields are not even touched while typing (the OLED is only updated once the keyboard has been
+# idle, i.e. no matrix event and no HID report sent to the PC, for BUFFERED_IDLE seconds), so the I2C write can never
+# collide with input. Price: the screen freezes during active typing and catches up BUFFERED_IDLE s after the last key.
+# Set BUFFERED = False for the old behaviour (draw whenever the keys were idle for IDLE_BEFORE_RENDER).
+BUFFERED = True
+BUFFERED_IDLE = 3
+# Collect garbage once per idle period (right before the first buffered draw), so the heap is fresh when typing starts
+# and a collection is less likely to land inside a key event. Only in buffered mode.
+GC_ON_IDLE = True
 
 
 class Display(KmkDisplay):
     def __init__(self):
         self._ready = False
         self._root = None
-        self._lastRender = 0
-        self._last_activity = 0
+        # integer ms ticks, not time.monotonic(): floats are heap objects and every loop pass made some garbage
+        self._lastRender = ticks_add(ticks_ms(), -60000)
+        self._last_activity = self._lastRender
+        self._idle_ms = int((BUFFERED_IDLE if BUFFERED else IDLE_BEFORE_RENDER) * 1000)
+        self._min_render_ms = int(MIN_RENDER_INTERVAL * 1000)
+        self._gc_done = False
         self._last_state = None
         self._lock_status = '...'
         self._lock_leds = 0  # HID LED bits from the PC: 1 Num, 2 Caps, 4 Scroll
@@ -107,11 +122,15 @@ class Display(KmkDisplay):
         self.display.root_group = root
 
     def render(self, layer):
-        now = time.monotonic()
+        now = ticks_ms()
 
-        if now - self._lastRender > MIN_RENDER_INTERVAL and now - self._last_activity > IDLE_BEFORE_RENDER:
+        if ticks_diff(now, self._lastRender) > self._min_render_ms and ticks_diff(now, self._last_activity) > self._idle_ms:
+            if GC_ON_IDLE and BUFFERED and not self._gc_done:
+                self._gc_done = True
+                gc.collect()
+                return
             link = self._link_fn() if self._link_fn is not None else ' '
-            tenths = int(now * 10)
+            tenths = int(time.monotonic() * 10)
             stats = self._stats_fn() if self._stats_fn is not None else (0, 0)
             lag = self._lag_fn() if self._lag_fn is not None else ('-', '', '', '')
             state = (layer, self._lock_leds, tenths, self._keys_pressed, self._keys_released,
@@ -165,7 +184,14 @@ class Display(KmkDisplay):
         if not rendered:
             self.render(self.prev_layer)
         else:
-            self._lastRender = time.monotonic()
+            self._lastRender = ticks_ms()
+
+    def before_hid_send(self, sandbox):
+        # runs every loop pass; hid_pending is set when a report is about to go out (misses reports queued later in
+        # the same pass by timeouts, those are covered by the matrix activity that started them)
+        if BUFFERED and sandbox.hid_pending:
+            self._last_activity = ticks_ms()
+            self._gc_done = False
 
     def set_link_source(self, fn):
         self._link_fn = fn
@@ -187,7 +213,8 @@ class Display(KmkDisplay):
         self._jiggler_taps_count = count
 
     def set_counters(self, pressed, released):
-        self._last_activity = time.monotonic()
+        self._last_activity = ticks_ms()
+        self._gc_done = False
         self._keys_pressed = pressed
         self._keys_released = released
 
