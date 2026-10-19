@@ -33,8 +33,8 @@ class UartScanner(Scanner):
     def __init__(self, rx_pin=None, tx_pin=None):
         if rx_pin is None:
             import board
-            rx_pin = board.USB_HOST_DATA_PLUS
-            tx_pin = board.USB_HOST_DATA_MINUS
+            rx_pin = getattr(board, 'USB_HOST_DATA_PLUS', board.GP12)  # stock Pico 2 / RP2350-Zero builds only have GP12 / GP13
+            tx_pin = getattr(board, 'USB_HOST_DATA_MINUS', board.GP13)
         self._uart = UART(rx=rx_pin, baudrate=_BAUD, timeout=0)
         # brain -> reader: PIO TX on D- (the reader's UART1 RX), idle high. Created only after the first valid
         # packet, so the brain never drives the pins before it knows a reader is on the cable.
