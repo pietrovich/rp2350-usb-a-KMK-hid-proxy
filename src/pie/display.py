@@ -93,10 +93,10 @@ class Display(KmkDisplay):
         self._f_mods = TileText(root, 0, h, 8)
         self._f_jiggler = TileText(root, 13 * w, h + 2, 8, right=True)
         # WPM and words share one row; labels are static, numbers have fixed right-aligned fields
-        TileText(root, 0, 2 * h, 3, 'WPM')
-        self._f_wpm = TileText(root, 4 * w, 2 * h, 3, right=True)
-        TileText(root, 9 * w, 2 * h, 5, 'Words')
-        self._f_words = TileText(root, 15 * w, 2 * h, 6, right=True)
+        TileText(root, 0, 3 * h + 4, 3, 'WPM')
+        self._f_wpm = TileText(root, 4 * w, 3 * h + 4, 3, right=True)
+        TileText(root, 9 * w, 3 * h + 4, 5, 'Words')
+        self._f_words = TileText(root, 15 * w, 3 * h + 4, 6, right=True)
         # bottom row: uptime, keys pressed, keys released
         self._f_uptime = TileText(root, 0, 4 * h + 4, 7)
         self._f_pressed = TileText(root, 7 * w, 4 * h + 4, 7, right=True)
