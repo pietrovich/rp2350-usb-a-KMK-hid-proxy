@@ -107,7 +107,7 @@ class Upstream:
         try:
             return self._ukbd.read(self._kbd_endpoint_address, buf, timeout)
         except usb.core.USBTimeoutError:
-            raise
+            return -1  # no report within the timeout; returning instead of re-raising saves traceback garbage
         except usb.core.USBError:
             # keyboard unplugged: forget it, is_ready() will look for it again
             self._ukbd = None

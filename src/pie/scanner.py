@@ -33,6 +33,9 @@ class UKbdScanner(Scanner):
         self._upstream = Upstream()
         self._max_wait_time = timeout
         self.last_modifiers = 0
+        # reused for every read and the last processed report: allocating a buffer per scan made ~90 KB of garbage
+        # every few seconds, and the resulting garbage collections were the ~28 ms lag spikes
+        self._buf = array.array("b", [0] * 8)
         self._prev_message = array.array("b", [0] * 8)
         # 104-key ansi layout translated into virtual matrix of 6 rows x 21 column
         self._key_count = 6 * 21
@@ -90,7 +93,7 @@ class UKbdScanner(Scanner):
 
             self._last_scan_ns = now
             count = 0
-            buf = array.array("b", [0] * 8)
+            buf = self._buf
             # try to read data from the keyboard
             try:
                 count = self._upstream.read(buf, self._max_wait_time)
@@ -100,7 +103,11 @@ class UKbdScanner(Scanner):
                 count = -1
                 #return None
 
-            if count >= 0:
+            if count >= 0 and buf != self._prev_message:
+                # the keyboard repeats an unchanged report (SET_IDLE), which cannot produce events
+                prev = self._prev_message
+                for i in range(8):
+                    prev[i] = buf[i]
                 phantom, mods, keys = self.get_keys_pressed(buf)
                 # if debug.enabled:
                 #     debug('buffer:', buf)

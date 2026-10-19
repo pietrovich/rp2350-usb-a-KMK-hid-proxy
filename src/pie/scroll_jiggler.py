@@ -1,6 +1,7 @@
-import time
 import traceback
+from supervisor import ticks_ms
 
+from kmk.kmktime import ticks_diff
 from kmk.utils import Debug
 from kmk.modules import Module
 from kmk.keys import KC
@@ -11,17 +12,17 @@ debug.enabled = False
 class ScrollJiggler(Module):
     def __init__(self):
         self._enabled = False
-        self._last_jiggled = 0
+        self._last_jiggled = ticks_ms()  # integer ms ticks: time.monotonic() floats were garbage on every loop pass
         self._tapped = False
-        self._interval = 30
-        self._tap_duration = 0.1
+        self._interval = 30000  # ms
+        self._tap_duration = 100  # ms
         self._notification_handlers = []
         self._key = KC.SLCK
         self._tap_counter = 0
 
     def after_hid_send(self, keyboard):
-        now = time.monotonic()
-        if self._enabled and now - self._last_jiggled > self._interval:
+        now = ticks_ms()
+        if self._enabled and ticks_diff(now, self._last_jiggled) > self._interval:
             debug(keyboard)
             self._last_jiggled = now
             keyboard.tap_key(self._key)
@@ -30,7 +31,7 @@ class ScrollJiggler(Module):
             self.notify_all()
             return
 
-        if self._enabled and self._tapped and now - self._last_jiggled > self._tap_duration:
+        if self._enabled and self._tapped and ticks_diff(now, self._last_jiggled) > self._tap_duration:
             keyboard.tap_key(self._key)
             self._tapped = False
 
