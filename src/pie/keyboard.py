@@ -8,6 +8,7 @@ from .lean_kbd import LeanKMKKeyboard
 
 from .auto_scanner import AutoScanner
 from .display import Display
+from .idle_gc import IdleGc
 from .lag_stats import LagStats
 from .keymap import ansi104keys_stub, ansi104coord
 from .lock_status import PrintLockStatus
@@ -18,6 +19,8 @@ from kmk.utils import Debug
 
 debug = Debug('usb.ansi.keyboard')
 debug.enabled = False
+
+IDLE_GC = True  # pie/idle_gc.py: collect in a quiet moment after typing, not in the middle of a key
 
 class UsbAnsiKeyboard(LeanKMKKeyboard):
     def __init__(self):
@@ -62,6 +65,10 @@ class UsbAnsiKeyboard(LeanKMKKeyboard):
         self.modules.append(self._jiggler)
         self._jiggler.on_status_changed(self.on_jiggler_status_changed)
         self._jiggler.enable()
+
+        if IDLE_GC:
+            self._idle_gc = IdleGc()
+            self.modules.append(self._idle_gc)  # keep it last, see pie/idle_gc.py
 
     def on_status_leds_changed(self, status):
         self._scanner.set_leds(self._lock_status_observer.report)
