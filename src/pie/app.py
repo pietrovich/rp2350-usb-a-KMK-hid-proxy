@@ -98,7 +98,7 @@ _last_del_ms = -10000
 
 
 def del_action(keyboard):
-    # layer 1 Del: Alt+Del reboots the board; a double tap zeroes the WPM and word counters
+    # layer 1 Del: Alt+Del reboots the board; a double tap zeroes the WPM, word and lag counters
     global _last_del_ms
     # the scanner's raw modifier byte (bit 2 left Alt, bit 6 right Alt): keys_pressed misses an Alt that was
     # pressed after the layer-tap key, which holds it back
@@ -109,6 +109,7 @@ def del_action(keyboard):
     now = ticks_ms()
     if (now - _last_del_ms) & 0x3FFFFFFF < 400:
         keyboard.typing_stats.reset()
+        keyboard.lag_stats.reset()
         _last_del_ms = -10000
     else:
         _last_del_ms = now

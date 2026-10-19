@@ -8,6 +8,7 @@ from kmk.kmk_keyboard import KMKKeyboard
 
 from .auto_scanner import AutoScanner
 from .display import Display
+from .lag_stats import LagStats
 from .keymap import ansi104keys_stub, ansi104coord
 from .lock_status import PrintLockStatus
 from .scroll_jiggler import ScrollJiggler
@@ -28,6 +29,7 @@ class UsbAnsiKeyboard(KMKKeyboard):
         self._scanner = None
         self._jiggler = None
         self._typing_stats = None
+        self._lag_stats = None
 
         self.init()
 
@@ -41,12 +43,16 @@ class UsbAnsiKeyboard(KMKKeyboard):
         self._typing_stats = TypingStats()
         self.modules.append(self._typing_stats)
 
+        self._lag_stats = LagStats()
+        self.modules.append(self._lag_stats)
+
         display = Display()
         if display.is_ready():
             self._display = display
             self.extensions.append(display)
             display.set_link_source(lambda: self._scanner.link_str)
             display.set_stats_source(self._typing_stats.snapshot)
+            display.set_lag_source(self._lag_stats.snapshot)
 
         self._lock_status_observer = PrintLockStatus(self._display)
         self.extensions.append(self._lock_status_observer)
@@ -77,6 +83,11 @@ class UsbAnsiKeyboard(KMKKeyboard):
     def typing_stats(self):
         """WPM / word counters; typing_stats.reset() zeroes them."""
         return self._typing_stats
+
+    @property
+    def lag_stats(self):
+        """Brain-side key lag (average and worst spikes); lag_stats.reset() clears them."""
+        return self._lag_stats
 
     @property
     def jiggler(self):
