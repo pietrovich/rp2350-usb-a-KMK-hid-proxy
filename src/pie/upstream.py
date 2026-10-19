@@ -1,4 +1,3 @@
-import supervisor
 import adafruit_usb_host_descriptors
 import usb
 import board
@@ -46,10 +45,10 @@ class Upstream:
             return False
         self._last_search_ms = now
 
-        if supervisor.runtime.usb_connected:
-            device, endpoint, index = self.find_upstream_keyboard()
-            return device is not None
-        return False
+        # no supervisor.runtime.usb_connected check: that is tud_ready(), i.e. the PC has enumerated the brain, which
+        # has nothing to do with the host port (a pending VMware 'connect this device' prompt kept the keyboard unseen)
+        device, endpoint, index = self.find_upstream_keyboard()
+        return device is not None
 
     def find_upstream_keyboard(self):
         device = None
