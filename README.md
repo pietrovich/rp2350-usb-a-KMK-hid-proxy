@@ -18,7 +18,7 @@ Not planned: forwarding a mouse plugged into the keyboard's built-in USB hub to 
 ## Required: custom CircuitPython build (branch `ws_rp2350_usb_a_UART_VIA_USB`)
 
 This project needs the fork <https://github.com/pietrovich/circuitpython.git>, branch
-`ws_rp2350_usb_a_UART_VIA_USB` (CircuitPython 9.2.8 + `waveshare_rp2350_usb_a` board), **not** the stock
+`ws_rp2350_usb_a_UART_VIA_USB` (CircuitPython 9.2.8 + `waveshare_rp2350_usb_a_UART_VIA_USB` board), **not** the stock
 firmware and not the older branch `ws_rp2350_usb_a`.
 
 Why: the stock board definition creates the USB host port on the USB-A pins (GPIO12 = D+, GPIO13 = D-) in
@@ -30,7 +30,7 @@ the same boot (and CircuitPython 9.2 has no `Port.deinit()`), so the fallback is
 (see `src/pie/auto_scanner.py`).
 
 Rebuilding or flashing the stock firmware therefore breaks UART mode; flash the build from this branch
-(`make -j8 BOARD=waveshare_rp2350_usb_a`, see below).
+(`make -j8 BOARD=waveshare_rp2350_usb_a_UART_VIA_USB`, see below).
 
 ## Notes
 
@@ -44,15 +44,21 @@ note to myself:
 
 
 
+Boards in that branch (all three can be built from it):
+ - `waveshare_rp2350_usb_a`: original, creates the USB host port in `board_init()` (GPIO12/13 are not usable as UART)
+ - `waveshare_rp2350_usb_a_UART_VIA_USB`: empty `board_init()`, **what this project needs**
+ - `waveshare_rp2350_usb_a_overclocked`: same as `_UART_VIA_USB`, plus the HID endpoints polled every 2 ms (500 Hz, `bInterval 2`
+   via `CIRCUITPY_USB_HID_BINTERVAL`; the default is 8 ms = 125 Hz). `boot_out.txt` says "(500 Hz HID)".
+
 setup build environment, then build firmware and stubs
 ```
 ~/apps/circus/circuitpython/ports/raspberrypi
-make -j8 BOARD=waveshare_rp2350_usb_a
+make -j8 BOARD=waveshare_rp2350_usb_a_UART_VIA_USB
 cd ~/apps/circus/circuitpython/
 make stubs
 ```
 
- - find firmware in `~/apps/circus/circuitpython/ports/raspberrypi/build-waveshare_rp2350_usb_a` flash it to the board
+ - find firmware in `~/apps/circus/circuitpython/ports/raspberrypi/build-waveshare_rp2350_usb_a_UART_VIA_USB` flash it to the board
  - find stubs in `~/apps/circus/circuitpython/dist`, install into project's venv with `pip install ./circuitpython_stubs-9.2.9.dev3+gffddf6a6b7.tar.gz`
    or better with `pip install ./pip install ./circuitpython_stubs-9.2.9.dev3+gffddf6a6b7.tar.gz`
  - 
