@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Derived from KMK (https://github.com/KMKfw/kmk_firmware), not covered by the WTFPL of this repository.
 # KMKKeyboard without the per-pass and per-key-event garbage of the stock loop and HID code. Measured on a bare KMK keyboard
 # with probes kept on the branch cp10-experiment (pie/gc_probe*.py, 2026-10-19). Each garbage collection costs ~20 ms
 # (it follows the ~170 KB of live objects), so less garbage means fewer of them.
