@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Derived from KMK (https://github.com/KMKfw/kmk_firmware), not covered by the WTFPL of this repository.
 import array
 import usb_hid
 import traceback

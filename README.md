@@ -1,4 +1,13 @@
-# board firmware
+# Board firmware
+
+CircuitPython + [KMK](https://github.com/KMKfw/kmk_firmware) firmware for the **Waveshare RP2350-USB-A** board
+([product page](https://www.waveshare.com/rp2350-usb-a.htm), [wiki](https://www.waveshare.com/wiki/RP2350-USB-A)). It
+sits between an ordinary USB keyboard (plugged into the board's USB-A port) and the PC (USB-C) and adds layers, combos,
+macros and tap-dance to it.
+
+[![Waveshare RP2350-USB-A board](https://www.waveshare.com/w/upload/b/b4/360px-RP2350-USB-A-1.jpg)](https://www.waveshare.com/rp2350-usb-a.htm)
+
+*Photo: [Waveshare](https://www.waveshare.com/wiki/RP2350-USB-A), loaded from their site.*
 
 ## Current mode
 
@@ -52,3 +61,20 @@ Until 2026-10 this project needed a custom build, branch `ws_rp2350_usb_a_UART_V
 <https://github.com/pietrovich/circuitpython.git> (CircuitPython 9.2.8). The stock `waveshare_rp2350_usb_a` board creates the
 USB host port on GPIO12/13 in `board_init()`, so those pins could not be used as a PIO UART. The stock Pico 2 and
 RP2350-Zero builds do not claim the pins, which made the fork unnecessary.
+
+## License and credits
+
+My own code, scripts and docs are under the [WTFPL](LICENSE). Not everything here is mine, so there are exceptions:
+
+| Part | License |
+|---|---|
+| `src/kmk/` (KMK), `src/pie/lean_kbd.py`, `src/pie/lock_status.py` (derived from KMK) | [GPL-3.0](LICENSES/GPL-3.0.txt) |
+| `src/lib/` (Adafruit libraries) | MIT, BSD-3-Clause ([notices](THIRD_PARTY_LICENSES.md)) |
+
+The firmware as a whole includes KMK, so it can only be redistributed under the terms of the GPL-3.0.
+
+It is built on, and ships copies of, other people's work:
+
+- [KMK](https://github.com/KMKfw/kmk_firmware) (`src/kmk/`), the keyboard firmware that does the actual work here.
+- [Adafruit CircuitPython libraries](https://github.com/adafruit) (`src/lib/`); the PIO UART library also contains code by
+  Raspberry Pi.
