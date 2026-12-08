@@ -21,4 +21,8 @@ rsync -a --exclude-from ./.rsyncignore ./src/ "$stage/"
   done < <(find "${COMPILE_DIRS[@]}" -name '*.py')
 ) || exit 1
 
-rsync -rltvH "${RSYNC_BOARD[@]}" "$stage/" "$BOARD_MOUNT/" && sync
+# -c: compare content, not timestamps: mpy-cross output is stamped with the compile time, so by time every .mpy would
+# look changed and all of them would be written to the board on every deploy; each write stalls the board (flash) for
+# a while (~23 s for the whole set, seen as a frozen keyboard), with -c only the files that really changed are written;
+# no -t either: copying a timestamp onto an otherwise identical file would be a write too
+rsync -rlvcH "${RSYNC_BOARD[@]}" "$stage/" "$BOARD_MOUNT/" && sync

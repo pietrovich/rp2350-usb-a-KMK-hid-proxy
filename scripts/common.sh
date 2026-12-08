@@ -2,6 +2,7 @@
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 set -a
 . ./.env
+[ -f ./.env.local ] && . ./.env.local  # private values (BOARD_UID), not tracked, see .env.local.example
 set +a
 
 check_board() {
@@ -14,11 +15,17 @@ check_board() {
   # boot_out.txt has CRLF line endings, strip the CR before comparing
   local uid
   uid="$(grep UID "$marker" | cut -d ':' -f 2 | tr -d '\r')"
-  if [ "$uid" != "$BOARD_UID" ]; then
-    echo "Wrong board!"
-    echo "uid: $uid doesn't match expectations ($BOARD_UID)"
-    exit 1
+  if [ -z "$BOARD_UID" ]; then
+    echo "BOARD_UID is not set (.env.local): not checking which board is mounted"
+    return 0
   fi
+  local known
+  for known in $BOARD_UID; do
+    [ "$uid" = "$known" ] && return 0
+  done
+  echo "Wrong board!"
+  echo "uid: $uid doesn't match expectations ($BOARD_UID)"
+  exit 1
 }
 
 # Default ("narrow") deploys only our own files: boot.py, code.py, settings.toml, pie/, sd/. The vendored kmk/ and lib/

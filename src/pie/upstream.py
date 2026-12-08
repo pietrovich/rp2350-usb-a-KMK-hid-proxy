@@ -28,7 +28,8 @@ class Upstream:
         self._port = None
         try:
             # claims GPIO12/13 as USB host until the next reset (no Port.deinit() in CircuitPython 9.2)
-            self._port = usb_host.Port(board.USB_HOST_DATA_PLUS, board.USB_HOST_DATA_MINUS)
+            # the Waveshare board definitions name the pins, a stock Pico 2 / RP2350-Zero build only has GP12 / GP13
+            self._port = usb_host.Port(getattr(board, 'USB_HOST_DATA_PLUS', board.GP12), getattr(board, 'USB_HOST_DATA_MINUS', board.GP13))
         except Exception as e:
             print('usb_host.Port failed:', e)
 

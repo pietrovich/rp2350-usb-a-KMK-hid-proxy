@@ -1,0 +1,25 @@
+Hardware facts about the board this project runs on, measured so nobody has to check twice.
+
+Board: Waveshare RP2350-USB-A (USB-C towards the PC, USB-A for the keyboard, PIO USB host on GPIO12 = D+, GPIO13 = D-)
+
+Measured 2026-10-19 on one board with picotool 2.3.1 in BOOTSEL mode (`picotool info -a`):
+  chip:            RP2350, revision A2, package QFN60
+  flash size:      2048K (2 MB)
+  flash devinfo:   0x0c00
+  cpus:            ARM (default) and RISC-V available
+  secure boot:     off
+The other board was not measured; it is the same product, so the same chip and flash are expected.
+
+Stock CircuitPython runs on it without a fork (tested 2026-10-19):
+  firmware:        adafruit-circuitpython-raspberry_pi_pico2-en_US-10.3.1.uf2 (stock "Pico 2" build, flashed in BOOTSEL mode)
+  there is no stock build for this board with a 2 MB flash and none is needed: the RP2 port reads the flash size from the chip
+  (JEDEC ID, command 0x9f, supervisor/internal_flash.c) at every boot. The first 1 MB is the firmware, the rest is the CIRCUITPY
+  drive. The "embedded drive 0x00100000-0x00200000 (1024K)" that picotool prints is a minimum, not a fixed size.
+  So on this chip the drive is 1 MB (the app uses ~300 KB of it). Do not rely on more.
+  The Pico 2 build has no board.USB_HOST_DATA_PLUS / _MINUS names: the code uses board.GP12 / board.GP13 when they are missing.
+  What the project's own CircuitPython fork added and stock does not have: the 500 Hz HID polling of the "overclocked" board
+  variant (stock polls the HID endpoint every 8 ms, not changeable from Python) and the Waveshare pin names.
+
+How to read it again (the board must be in BOOTSEL mode: hold BOOT while plugging in; `info` only reads):
+  sudo picotool info -a
+  A prebuilt picotool for Linux: https://github.com/raspberrypi/pico-sdk-tools/releases (picotool-<version>-x86_64-lin.tar.gz)

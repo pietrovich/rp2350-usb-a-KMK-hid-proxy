@@ -4,13 +4,11 @@ import array
 import neopixel
 
 
-from supervisor import ticks_ms
-from kmk.kmk_keyboard import KMKKeyboard
-from kmk.kmktime import ticks_diff
-from kmk.scheduler import _task_queue, get_due_task
+from .lean_kbd import LeanKMKKeyboard
 
 from .auto_scanner import AutoScanner
 from .display import Display
+from .idle_gc import IdleGc
 from .lag_stats import LagStats
 from .keymap import ansi104keys_stub, ansi104coord
 from .lock_status import PrintLockStatus
@@ -22,7 +20,9 @@ from kmk.utils import Debug
 debug = Debug('usb.ansi.keyboard')
 debug.enabled = False
 
-class UsbAnsiKeyboard(KMKKeyboard):
+IDLE_GC = True  # pie/idle_gc.py: collect in a quiet moment after typing, not in the middle of a key
+
+class UsbAnsiKeyboard(LeanKMKKeyboard):
     def __init__(self):
         super().__init__()
         '''
@@ -66,14 +66,9 @@ class UsbAnsiKeyboard(KMKKeyboard):
         self._jiggler.on_status_changed(self.on_jiggler_status_changed)
         self._jiggler.enable()
 
-    def _process_timeouts(self):
-        # KMK's version creates the get_due_task() generator on every loop pass (~240 bytes of garbage, ~200 passes a
-        # second); look at the queue first and only start the generator when a task is actually due
-        t = _task_queue.peek()
-        if not t or ticks_diff(t.ph_key, ticks_ms()) > 0:
-            return
-        for task in get_due_task():
-            task()
+        if IDLE_GC:
+            self._idle_gc = IdleGc()
+            self.modules.append(self._idle_gc)  # keep it last, see pie/idle_gc.py
 
     def on_status_leds_changed(self, status):
         self._scanner.set_leds(self._lock_status_observer.report)
