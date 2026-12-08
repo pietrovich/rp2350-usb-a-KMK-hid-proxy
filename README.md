@@ -1,4 +1,13 @@
-# board firmware
+# Board firmware
+
+CircuitPython + [KMK](https://github.com/KMKfw/kmk_firmware) firmware for the **Waveshare RP2350-USB-A** board
+([product page](https://www.waveshare.com/rp2350-usb-a.htm), [wiki](https://www.waveshare.com/wiki/RP2350-USB-A)). It
+sits between an ordinary USB keyboard (plugged into the board's USB-A port) and the PC (USB-C) and adds layers, combos,
+macros and tap-dance to it.
+
+[![Waveshare RP2350-USB-A board](https://www.waveshare.com/w/upload/b/b4/360px-RP2350-USB-A-1.jpg)](https://www.waveshare.com/rp2350-usb-a.htm)
+
+*Photo: [Waveshare](https://www.waveshare.com/wiki/RP2350-USB-A), loaded from their site.*
 
 ## Current mode
 
